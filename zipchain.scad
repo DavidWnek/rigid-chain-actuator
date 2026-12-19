@@ -1,0 +1,126 @@
+// ============================================================================
+//  ZIP CHAIN ACTUATOR  -  parametric, 3D printable
+//
+//  Two chains that can each bend only one way are driven up through a housing
+//  by a pair of geared sprockets.  As the links straighten they hook into the
+//  opposite chain half a pitch out of step, so the pair leaves the housing as
+//  one rigid column (a pin jointed truss).  Reverse the motor and it unzips.
+//
+//  HOW TO USE
+//    1. Open this file in OpenSCAD and show the Customizer (Window > Customizer).
+//    2. Leave "part" on "assembly" and drag "extend" to watch it zip.
+//       View > Animate (FPS 20, Steps 100) with "animate" ticked runs it.
+//    3. Set your sizes, read the console (Window > Console) for the bill of
+//       materials and any warnings, then pick each "plate_..." part, press
+//       F6 and export STL.
+//
+//  All dimensions are millimetres.
+// ============================================================================
+
+/* [View] */
+// What to show or export
+part = "assembly"; // [assembly, zip_detail, link_pair, check_fit, plate_link_A, plate_link_B, plate_links_A, plate_links_B, plate_sprocket, plate_gear, plate_pinion, plate_side_drive, plate_side_plain, plate_cover, plate_cap, plate_cup, plate_magazine, plate_magazine_mirror, plate_rail]
+// Column extension, 0 = fully down, 1 = fully up
+extend = 0.6; // [0:0.01:1]
+// Drive "extend" from the animation clock instead (View > Animate)
+animate = false;
+// Hide the near side plate in the assembly so the chain path is visible
+cutaway = true;
+// Show the globe on top of the cap
+show_globe = true;
+
+/* [Travel] */
+// Links in EACH chain. Travel is roughly (links - 6) x pitch.
+links_per_chain = 30; // [8:1:120]
+// Globe diameter (display only, and sizes the cup on the cap)
+globe_d = 150;
+
+/* [Storage] */
+// Where the unzipped chain goes: wound into a flat coil beside the column, or straight out along rails
+storage = "coil"; // [coil, straight]
+
+/* [Chain] */
+// Pin to pin distance along a chain
+pitch = 25; // [16:0.5:50]
+// Distance between the pin lines of the two chains in the column
+chain_gap = 26; // [18:0.5:60]
+// Pin diameter (3 mm dowel pin, rod, or M3 screw shank)
+pin_d = 3; // [1.75:0.05:6]
+// How far each pin sticks out of the link on both sides (rides in the housing grooves)
+pin_stick = 3; // [2:0.25:8]
+// Radius of the knuckle around each pin (also the sprocket roller radius)
+knuckle_r = 4.5; // [3:0.25:8]
+// Thickness of the layer that carries the hook (prints on the bed)
+t_hook = 4.5; // [3:0.25:8]
+// Thickness of the centre layer (tongue, and the layer the sprocket drives)
+t_center = 8; // [4:0.5:14]
+// Thickness of the plain outer layer
+t_roof = 6; // [3:0.25:12]
+
+/* [Hook] */
+// Radial thickness of the hooked finger
+hook_t = 3.5; // [2:0.25:6]
+// Thickness of the lip the finger hooks behind, at its thin end
+lip_t = 2.5; // [1.5:0.25:5]
+// How far the finger reaches past the joint line of the opposite chain
+hook_rise = 5; // [2:0.5:10]
+
+/* [Drive] */
+// Teeth on each chain sprocket (6 is compact, 8 runs smoother)
+sprocket_teeth = 6; // [5:1:12]
+// Target module (tooth size) for the two gears that sync the sprockets
+gear_module = 1.5; // [1:0.25:3]
+// Teeth on the motor pinion
+pinion_teeth = 12; // [9:1:24]
+// Width of the gears
+gear_w = 8; // [5:1:16]
+// Motor shaft diameter (NEMA 17 is 5)
+motor_shaft_d = 5; // [3:0.1:8]
+// Flat on the motor shaft, measured from the flat to the far side (0 = round)
+motor_shaft_flat = 4.5; // [0:0.1:8]
+
+/* [Housing] */
+// Side plate thickness (must exceed pin_stick + 1.5)
+plate_t = 6; // [4:0.5:12]
+// How many pitches of zipped column the housing grips above the sprockets
+guide_pitches = 2.5; // [1.5:0.25:5]
+// Length of chain track on each side inside the housing
+tail_len = 30; // [10:5:120]
+// Length of one printable tail rail section (straight storage only)
+rail_len = 180; // [60:10:300]
+// Screw size that holds the plates together
+bolt_d = 4; // [3:0.5:6]
+
+/* [Printer] */
+// Usable bed width for the multi-link plates
+bed_x = 200; // [100:10:400]
+// Usable bed depth for the multi-link plates
+bed_y = 200; // [100:10:400]
+
+/* [Fits - tune to your printer] */
+// Sliding clearance between moving printed faces
+fit = 0.2; // [0.05:0.01:0.5]
+// Extra on the hole that the pin turns in
+pin_free = 0.35; // [0.1:0.01:0.8]
+// Extra on the hole that grips the pin (make negative for a tighter press)
+pin_grip = 0.05; // [-0.2:0.01:0.3]
+// Side clearance between tongue and fork
+layer_gap = 0.25; // [0.1:0.01:0.6]
+// Clearance of the sprocket seat around the knuckle (absorbs the polygon effect)
+seat_clear = 0.4; // [0.2:0.05:1]
+
+/* [Hidden] */
+$fa = 4;
+$fs = 0.4;
+eps = 0.01;
+
+include <lib/zc_derived.scad>
+include <lib/zc_link.scad>
+include <lib/zc_drive.scad>
+include <lib/zc_path.scad>
+include <lib/zc_housing.scad>
+include <lib/zc_magazine.scad>
+include <lib/zc_cap.scad>
+include <lib/zc_parts.scad>
+
+zc_main();

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zip chain actuator designer</title>
+  <meta name="description" content="Design a 3D printable zip chain (rigid chain) actuator in your browser, watch it move, and download the STL files.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314171c'/%3E%3Crect x='9' y='4' width='6' height='24' rx='2' fill='%23e8b23a'/%3E%3Crect x='17' y='4' width='6' height='24' rx='2' fill='%233aa0c8'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="web/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><i></i><i></i></span>
+      <h1>Zip chain actuator</h1>
+    </div>
+    <p>Two printed chains zip into one rigid column. Set the sizes, watch it move, download the parts.</p>
+    <a href="https://github.com/DavidWnek/rigid-chain-actuator">Source on GitHub</a>
+  </header>
+
+  <main>
+    <aside id="params" class="panel" aria-label="Design settings"></aside>
+
+    <section class="stage" aria-label="3D view">
+      <canvas id="view"></canvas>
+      <div id="status" role="status" aria-live="polite"></div>
+      <div class="hud top">
+        <strong id="headline"></strong>
+        <span class="toggles">
+          <label><input id="cutaway" type="checkbox" checked> Cutaway</label>
+          <label><input id="globe" type="checkbox" checked> Globe</label>
+          <button id="fit" type="button">Fit view</button>
+        </span>
+      </div>
+      <div class="hud bottom">
+        <button id="play" type="button" aria-pressed="false">Play</button>
+        <label class="grow"><span>Column</span>
+          <input id="extend" type="range" min="0" max="1" step="0.002" value="0.6">
+        </label>
+        <output id="extend-read" for="extend"></output>
+      </div>
+      <p class="help">Drag to turn · right-drag or shift-drag to move · scroll to zoom</p>
+    </section>
+
+    <aside class="panel side">
+      <section>
+        <h2>This design</h2>
+        <div id="report"></div>
+      </section>
+      <section>
+        <h2>Print files</h2>
+        <p class="hint">Made in your browser from the settings on the left. Nothing is uploaded.</p>
+        <div id="files"></div>
+        <button id="all" type="button" class="primary">Download all as .zip</button>
+      </section>
+      <section>
+        <h2>Same design in OpenSCAD</h2>
+        <p class="hint">Open <code>zipchain.scad</code> and pass these on the command line, or set the same values in the Customizer.</p>
+        <pre id="flags"></pre>
+        <button id="copy" type="button" class="ghost">Copy</button>
+      </section>
+      <section>
+        <p class="hint">Not printed or load tested. Keep the load light, and never lift anything a person could be under.</p>
+      </section>
+    </aside>
+  </main>
+
+  <noscript><p style="padding:2rem">This page needs JavaScript and WebAssembly to run OpenSCAD in your browser.</p></noscript>
+  <script type="module" src="web/app.js"></script>
+</body>
+</html>

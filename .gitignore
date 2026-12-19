@@ -1,0 +1,4 @@
+# generated: run tools/export_stl.sh, or use the Download buttons on the web page
+stl/
+.DS_Store
+__pycache__/

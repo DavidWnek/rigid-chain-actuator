@@ -1,0 +1,155 @@
+// ---------------------------------------------------------------------------
+//  Housing: two side plates with grooves that steer the pin ends, a cover that
+//  carries the motor and encloses the gears, and a rail for the stored chain.
+//
+//  All plates are modelled lying on the print bed, outer face down:
+//    model x = global X,  model y = global Z (up),  model z = thickness.
+// ---------------------------------------------------------------------------
+
+Yi = W / 2 + side_clear;          // inner face of a side plate, measured from the chain mid plane
+Yo = Yi + plate_t;                // outer face
+
+motor_ang = 110;                  // where the pinion sits round sync gear A
+motor_pos = CA + gear_m * (gear_T + pinion_teeth) / 2 * [cos(motor_ang), sin(motor_ang)];
+gear_ro   = gear_m * (gear_T + 2) / 2;
+cover_z0  = -gear_ro - 9;
+cover_z1  = max(plate_z1, motor_pos[1] + 21 + 4);
+
+blk_x0 = w / 2 + r_e + 0.5;       // column guide blocks start here
+blk_w  = 11;
+blk_z0 = R_tip + 3;
+
+// through bolts [X, Z, also_in_cover]
+bolts = [
+    [ blk_x0 + blk_w / 2, guide_h - 7, true], [-(blk_x0 + blk_w / 2), guide_h - 7, true],
+    [ plate_x - 7, plate_z1 - 7, true],       [-(plate_x - 7), plate_z1 - 7, true],
+    [ plate_x - 7, -Rp + r_e + 10, true],     [-(plate_x - 7), -Rp + r_e + 10, true],
+    [ plate_x - 8, plate_z0 + base_t / 2, false], [-(plate_x - 8), plate_z0 + base_t / 2, false],
+    [0, plate_z0 + base_t / 2, false]
+];
+
+module rounded_rect_2d(x0, y0, x1, y1, r = 4) {
+    offset(r = r) offset(delta = -r) translate([x0, y0]) square([x1 - x0, y1 - y0]);
+}
+module plate_outline_2d() {
+    difference() {
+        rounded_rect_2d(-plate_x, plate_z0, plate_x, plate_z1);
+        if (coil) dovetail_notches_2d();     // the magazines key into both ends
+    }
+}
+module cover_outline_2d() { rounded_rect_2d(-plate_x, cover_z0, plate_x, cover_z1); }
+
+// track for the pin ends of chain A
+module groove_A_2d() {
+    gw = groove_w;
+    translate([-plate_x - 1, -Rp - gw / 2]) square([plate_x + 1 + CA[0], gw]);
+    translate(CA) ring_sector(Rp - gw / 2, Rp + gw / 2, -91, 1);
+    translate([-w / 2 - gw / 2, 0]) square([gw, plate_z1 + 1]);
+    if (coil) groove_mouth_2d(1);
+}
+module grooves_2d() { groove_A_2d(); mirror([1, 0]) groove_A_2d(); }
+
+// solid blocks that space the two side plates apart
+module spacers_2d() {
+    intersection() {
+        plate_outline_2d();
+        union() {
+            for (m = [0, 1]) mirror([m, 0]) {
+                translate([blk_x0, blk_z0]) square([blk_w, guide_h - blk_z0 + 1]);        // column guide
+                translate([plate_x - 14, plate_z1 - 14]) square([15, 15]);                // top corner
+                translate([plate_x - 14, -Rp + r_e + 3]) square([15, 14]);                // above the tail
+            }
+            translate([-plate_x - 1, plate_z0 - 1]) square([2 * plate_x + 2, base_t + 1]); // floor
+        }
+    }
+}
+
+module bolt_holes(h, cover_only = false) {
+    for (b = bolts) if (!cover_only || b[2])
+        translate([b[0], b[1], -1]) cylinder(d = bolt_d + 0.4, h = h + 2);
+}
+
+// Drive-side plate: grooves, the spacer blocks, big shaft bores.
+module plate_drive() {
+    difference() {
+        union() {
+            linear_extrude(plate_t) plate_outline_2d();
+            translate([0, 0, plate_t - eps]) linear_extrude(cavity + eps) spacers_2d();
+        }
+        translate([0, 0, plate_t - groove_d]) linear_extrude(groove_d + eps) grooves_2d();
+        for (sx = [-1, 1]) translate([sx * CA[0], 0, -1]) cylinder(d = shaft_d + 0.35, h = plate_t + 2);
+        translate([motor_pos[0], motor_pos[1], -1]) cylinder(d = motor_shaft_d + 3, h = plate_t + 2);
+        bolt_holes(plate_t + cavity);
+        // screw-down holes through the floor, for fixing the unit to a board
+        for (sx = [-1, 1]) translate([sx * plate_x / 2, plate_z0 - 1, plate_t + cavity / 2])
+            rotate([-90, 0, 0]) cylinder(d = 4.5, h = base_t + 2);
+    }
+}
+
+// Plain plate: grooves and small shaft bores.  (Symmetric, so no left/right to worry about.)
+module plate_plain() {
+    difference() {
+        linear_extrude(plate_t) plate_outline_2d();
+        translate([0, 0, plate_t - groove_d]) linear_extrude(groove_d + eps) grooves_2d();
+        for (sx = [-1, 1]) translate([sx * CA[0], 0, -1]) cylinder(d = shaft_end + 0.35, h = plate_t + 2);
+        bolt_holes(plate_t);
+    }
+}
+
+// Cover: stands off the drive-side plate on bosses, carries the motor on its
+// outside, and has a stub for the outer end of each gear.
+module nema17_holes() {
+    translate([0, 0, -1]) cylinder(d = motor_shaft_d + 2.5, h = plate_t + 2);   // shaft
+    translate([0, 0, -eps]) cylinder(d = 22.5, h = 2.6);                        // pilot boss recess (outside)
+    for (sx = [-1, 1], sy = [-1, 1]) translate([sx * 15.5, sy * 15.5, 0]) {
+        translate([0, 0, -1]) cylinder(d = 3.4, h = plate_t + 2);
+        translate([0, 0, plate_t - 3.2]) cylinder(d = 6.4, h = 4);              // screw heads sink in flush
+    }
+}
+module plate_cover() {
+    difference() {
+        union() {
+            linear_extrude(plate_t) cover_outline_2d();
+            for (b = bolts) if (b[2]) translate([b[0], b[1], plate_t - eps]) cylinder(d = bolt_d + 7, h = cover_off + eps);
+            for (sx = [-1, 1]) translate([sx * CA[0], 0, plate_t - eps]) {
+                cylinder(d = shaft_d + 5, h = gear_gap - 0.3);
+                cylinder(d = shaft_end, h = gear_w - 2.5);
+            }
+        }
+        bolt_holes(plate_t + cover_off, cover_only = true);
+        translate([motor_pos[0], motor_pos[1], 0]) nema17_holes();
+    }
+}
+
+// One length of track for the stored chain.  Printed as drawn: a U channel,
+// floor down.  The groove roof is sloped so it prints without support.
+// Stands on the same board as the housing and butts against its side.
+rail_top = -Rp + groove_w / 2 + 5;
+module rail() {
+    h   = rail_top - plate_z0;                 // wall height
+    gz  = -Rp - plate_z0;                      // groove centre height above the board
+    gw  = groove_w;
+    difference() {
+        translate([0, -Yo, 0]) cube([rail_len, 2 * Yo, h]);
+        // chain channel
+        translate([-1, -Yi, base_t]) cube([rail_len + 2, 2 * Yi, h]);
+        // pin grooves with a 45 degree roof
+        for (sy = [-1, 1]) translate([-1, sy * Yi, gz]) rotate([90, 0, 90])
+            linear_extrude(rail_len + 2) polygon([
+                [-sy * eps, -gw / 2], [sy * groove_d, -gw / 2], [sy * groove_d, gw / 2], [-sy * eps, gw / 2 + groove_d]]);
+        // screw-down holes
+        for (x = [rail_len * 0.2, rail_len * 0.8]) translate([x, 0, -1]) cylinder(d = 4.5, h = base_t + 2);
+    }
+}
+
+// ---- placement in the assembly ---------------------------------------------
+module place_drive_plate() { translate([0, Yo, 0]) rotate([90, 0, 0]) children(); }
+module place_plain_plate() { translate([0, -Yo, 0]) rotate([0, 0, 180]) rotate([90, 0, 0]) children(); }
+module place_cover()       { translate([0, Yo + cover_off + plate_t, 0]) rotate([90, 0, 0]) children(); }
+module place_on_shaft(sx)  { translate([sx * CA[0], 0, 0]) rotate([90, 0, 0]) children(); }
+
+// a NEMA 17 body for the picture
+module nema17_dummy() {
+    color("#444") translate([-21.15, -21.15, 0]) cube([42.3, 42.3, 40]);
+    color("#bbb") translate([0, 0, -24]) cylinder(d = motor_shaft_d, h = 24);
+}

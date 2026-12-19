@@ -1,0 +1,47 @@
+{
+    "fileFormatVersion": "1",
+    "parameterSets": {
+        "Party globe 0.6 m": {
+            "links_per_chain": "30",
+            "pitch": "25",
+            "chain_gap": "26",
+            "sprocket_teeth": "6",
+            "globe_d": "150"
+        },
+        "Desk demo 0.25 m": {
+            "links_per_chain": "16",
+            "pitch": "25",
+            "chain_gap": "26",
+            "sprocket_teeth": "6",
+            "globe_d": "100"
+        },
+        "Tall 1 m": {
+            "links_per_chain": "40",
+            "pitch": "30",
+            "chain_gap": "30",
+            "knuckle_r": "5",
+            "t_center": "9",
+            "t_roof": "7",
+            "sprocket_teeth": "6",
+            "globe_d": "200",
+            "bed_x": "256",
+            "bed_y": "256"
+        },
+        "Smooth 8 tooth": {
+            "links_per_chain": "30",
+            "pitch": "25",
+            "chain_gap": "26",
+            "sprocket_teeth": "8",
+            "hook_rise": "3.5",
+            "globe_d": "150"
+        },
+        "Straight rails 0.6 m": {
+            "links_per_chain": "30",
+            "pitch": "25",
+            "chain_gap": "26",
+            "sprocket_teeth": "6",
+            "globe_d": "150",
+            "storage": "straight"
+        }
+    }
+}
