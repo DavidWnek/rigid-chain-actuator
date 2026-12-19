@@ -1,11 +1,11 @@
 // ---------------------------------------------------------------------------
-//  Cap: ties the top link of each chain together and carries the globe cup.
+//  Cap: ties the top link of each chain together and carries the top plate.
 //
 //  The cap body is the lower end of a link from each chain (fork, stop face,
 //  and the socket for the last finger) fused into one block, so the top of
 //  the column locks exactly as every joint below it does.  It prints flat,
-//  hook layer down, like a link.  The cup prints dish up and pins onto the
-//  cap's tenon with a spare chain pin.
+//  hook layer down, like a link.  The top plate prints face down and pins onto
+//  the cap's tenon with a spare chain pin.
 // ---------------------------------------------------------------------------
 
 cap_top   = P / 2 + 11;          // top of the body above chain A's top pin
@@ -44,27 +44,30 @@ module cap_body() {
     }
 }
 
-cup_d      = max(50, min(90, globe_d * 0.5));
-cup_base_r = sqrt(pow(tenon_w / 2, 2) + pow(W / 2, 2)) + 4;
-cup_boss_h = tenon_h + 2;
-cup_cone_h = max(0, cup_d / 2 - cup_base_r);   // 45 degree flare, prints without support
-cup_rim_h  = 3;
-cup_dish   = 4;                                // depth of the seat for the globe
-cup_h      = cup_boss_h + cup_cone_h + cup_rim_h;
+// Round top plate: a disc with four mounting holes, on a boss that sockets
+// over the cap's tenon.  Sized from the column unless top_plate_d is set.
+top_boss_r = sqrt(pow(tenon_w / 2, 2) + pow(W / 2, 2)) + 4;
+top_boss_h = tenon_h + 2;
+top_d      = top_plate_d > 0 ? top_plate_d : ceil(2.2 * (w + 2 * r_e) / 5) * 5;
+top_t      = max(4, round(top_d / 16));
+top_bc     = top_d / 2 - max(7, 1.6 * top_hole_d);        // radius of the hole circle
+top_fillet = max(0, min(5, top_bc - top_hole_d / 2 - 2 - top_boss_r));
+top_h      = top_boss_h + top_t;                          // top of the cap body to the top face of the plate
 
-module cup() {
+// Modelled as printed: top face on the bed, boss up.
+module top_plate() {
+    zt = top_t + top_boss_h;
     difference() {
         union() {
-            cylinder(r = cup_base_r, h = cup_boss_h);
-            translate([0, 0, cup_boss_h - eps]) cylinder(r1 = cup_base_r, r2 = cup_d / 2, h = cup_cone_h + eps);
-            translate([0, 0, cup_boss_h + cup_cone_h - eps]) cylinder(d = cup_d, h = cup_rim_h + eps);
+            cylinder(d = top_d, h = top_t);
+            translate([0, 0, top_t - eps]) cylinder(r1 = top_boss_r + top_fillet, r2 = top_boss_r, h = top_fillet + eps);
+            cylinder(r = top_boss_r, h = zt);
         }
-        translate([0, 0, cup_h - cup_dish + globe_d / 2]) sphere(d = globe_d, $fn = 120);
         // mortise for the cap's tenon
-        translate([-tenon_w / 2 - 0.2, -W / 2 - 0.2, -1]) cube([tenon_w + 0.4, W + 0.4, tenon_h + 1.6]);
-        // cross pin
-        translate([0, -cup_d, tenon_pin]) rotate([-90, 0, 0]) cylinder(d = pin_d + pin_free, h = 2 * cup_d);
-        // through hole for a screw, wire or cable tie to hold the globe
-        translate([0, 0, -1]) cylinder(d = 4.5, h = cup_h + 2);
+        translate([-tenon_w / 2 - 0.2, -W / 2 - 0.2, zt - tenon_h - 0.6]) cube([tenon_w + 0.4, W + 0.4, tenon_h + 2]);
+        // cross pin, gripped by the boss
+        translate([0, -top_d, zt - tenon_pin]) rotate([-90, 0, 0]) cylinder(d = pin_d + pin_grip, h = 2 * top_d);
+        // four mounting holes
+        for (a = [45:90:315]) rotate(a) translate([top_bc, 0, -1]) cylinder(d = top_hole_d, h = top_t + 2);
     }
 }

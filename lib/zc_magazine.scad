@@ -140,10 +140,12 @@ mag_pts = concat(
     [[mag_x0 + dt_depth, plate_z0]]);
 mag_size  = [max([for (p = mag_pts) p[0]]) - min([for (p = mag_pts) p[0]]),
              max([for (p = mag_pts) p[1]]) - min([for (p = mag_pts) p[1]])];
+mag_xmin  = min([for (p = mag_pts) p[0]]);        // furthest the plate itself reaches
+mag_ztop  = max([for (p = mag_pts) p[1]]);
 mag_left  = min([for (a = [0:5:355]) mag_C[0] + mag_env(a) * cos(a)]);   // furthest the coiled chain reaches in X
 mag_top   = max([for (a = [0:5:355]) mag_C[1] + mag_env(a) * sin(a)]);
 
 // does the globe, fully down, touch a coil?
-function globe_gap() = let (g = [0, ext_min + cap_top + cup_h - cup_dish + globe_d / 2])
+function globe_gap() = let (g = [0, ext_min + cap_top + top_h + globe_d / 2])
     min(concat([for (a = [0:5:355]) norm(mag_C + mag_env(a) * [cos(a), sin(a)] - g)],
                [for (a = mag_post_a) norm(mag_post_pos(a) - g) - mag_post_d / 2])) - globe_d / 2;

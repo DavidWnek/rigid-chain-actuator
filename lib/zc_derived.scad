@@ -54,7 +54,7 @@ CD      = w + 2 * Rp;                         // centre distance of the two spro
 gear_T  = max(12, round(CD / gear_module));   // sync gear teeth
 gear_m  = CD / gear_T;                        // actual module
 pin_PD  = gear_m * pinion_teeth;
-reduction = gear_T / pinion_teeth;
+reduction = drive == "worm" ? worm_teeth : gear_T / pinion_teeth;
 travel_per_motor_rev = N * P / reduction;
 
 // shafts (printed, one piece with each sync gear)
@@ -77,18 +77,17 @@ plate_z1   = guide_h;
 gear_gap   = 1.0;                             // air each side of the gears
 cover_off  = gear_w + 2 * gear_gap;           // front plate face to cover face
 
-// travel
+// travel.  ext is the height of chain A's top pin above the sprocket line.
 wrap_len  = Rp * 90 * PI / 180;
-ext_min   = guide_h + 0.5 * P;                                // top pin of chain A, column down
+ext_min0  = guide_h + 0.5 * P;                                // lowest the housing allows (an enclosure raises it, see zc_enclosure)
 ext_max   = (links_per_chain - 1) * P - wrap_len - 0.5 * P;   // leaves the last link on the sprocket side
-travel    = ext_max - ext_min;
 
 // stored chain.  "coil" winds each tail into a flat spiral beside the column;
 // "straight" lets it run out along rails.  A chain bends only one way (the way
 // it wraps its sprocket), so the spiral turns the same way and the chain is
 // fed in from the outside.
 coil       = storage == "coil";
-tail_store = links_per_chain * P - ext_min - wrap_len + P;   // chain to put away past each sprocket, one pitch spare
+tail_store = links_per_chain * P - ext_min0 - wrap_len + P;   // chain to put away past each sprocket, one pitch spare
 mag_clear  = 2;                     // air between the coiled chain and the housing
 mag_gap    = 0.3;                   // butt joint between a magazine plate and a side plate
 mag_wall   = 4;                     // plate left each side of the groove
@@ -113,33 +112,52 @@ mag_E     = [-(w / 2 + Rp) - tail_straight, -Rp];            // where the spiral
 mag_C     = mag_E - mag_rout * [cos(mag_phi0), sin(mag_phi0)];   // coil centre
 
 function lerp(a, b, t) = a + (b - a) * t;
-ext_now = lerp(ext_min, ext_max, animate ? (1 - abs(1 - 2 * $t)) : extend);
 
 // extension at which a full set of links sits round the sprockets (used by tools/check_fit.py)
 check_base = guide_h + 1.3 * P;
 
 function r1(v) = round(v * 10) / 10;
 function r2(v) = round(v * 100) / 100;
+function g_of(mm3) = round(mm3 * 1.24 / 1000 / 10) * 10;      // grams of PLA, to the nearest 10
 module zc_report() {
-    echo(str("pitch=", P, " check_base=", check_base, " ext_min=", ext_min, " coil=", coil ? 1 : 0, " "));
+    m3 = worm_drive ? 8 : 4;
+    echo(str("pitch=", P, " check_base=", check_base, " ext_min=", ext_min, " coil=", coil ? 1 : 0, " worm=", worm_drive ? 1 : 0, " enc=", enc_on ? 1 : 0,
+             " roof_tiles=", enc_on ? enc_roof_n : 0, " joins=", enc_on ? len(enc_join_lens) : 0, " "));
     echo(str("=== ZIP CHAIN ACTUATOR ==="));
     echo(str("travel: ", round(travel), " mm   (column top from ", round(ext_min), " to ", round(ext_max), " mm above the sprocket line)"));
     echo(str("links: ", links_per_chain, " x link A + ", links_per_chain, " x link B (mirror image)"));
     echo(str("pins: ", 2 * links_per_chain + 3, " x ", pin_d, " mm dia x ", pin_len, " mm long"));
-    echo(str("bolts: 6 x M", bolt_d, " x ", ceil((3 * plate_t + cover_off + W + 2 * side_clear + 4) / 5) * 5, " + ", coil ? 13 : 3, " x M", bolt_d, " x ", ceil((2 * plate_t + W + 2 * side_clear + 4) / 5) * 5, ", with nuts.  Motor: 4 x M3 x 8"));
+    echo(str("bolts: 6 x M", bolt_d, " x ", ceil((3 * plate_t + cover_off + W + 2 * side_clear + 4) / 5) * 5, " + ", coil ? 13 : 3, " x M", bolt_d, " x ", ceil((2 * plate_t + W + 2 * side_clear + 4) / 5) * 5, ", with nuts.  Motor: 4 x M3 x 8",
+             worm_drive ? ".  Gearbox: 4 x M3 x 12" : ""));
     echo(str("column: about ", w + 2 * r_e, " x ", W, " mm in section"));
+    echo(str("top plate: ", top_d, " mm across, ", top_t, " mm thick, four ", top_hole_d, " mm holes on a ", r1(2 * top_bc), " mm circle"));
     if (coil) {
         echo(str("storage: coiled, ", round(mag_turn / 36) / 10, " turns each side.  Print 2 x plate_magazine + 2 x plate_magazine_mirror, each ",
                  ceil(mag_size[0]), " x ", ceil(mag_size[1]), " mm"));
-        echo(str("footprint: ", ceil(-2 * mag_left), " mm wide; the coils reach ", ceil(mag_top), " mm above the sprocket line"));
+        echo(str("footprint: ", ceil(enc_on ? 2 * enc_XO + 2 * enc_cw : -2 * mag_left), " mm wide; the coils reach ", ceil(mag_top), " mm above the sprocket line"));
     } else {
         echo(str("storage: straight, ", rails_per_side, " rails per side x ", rail_len, " mm (stored chain runs ", round(links_per_chain * P - ext_min - wrap_len), " mm out from each sprocket)"));
         echo(str("footprint: ", ceil(2 * (plate_x + rails_per_side * rail_len)), " mm wide"));
     }
     echo(str("sprocket: ", N, " teeth, pitch radius ", r1(Rp), " mm; shafts ", r1(CD), " mm apart"));
-    echo(str("gears: 2 x ", gear_T, "T + pinion ", pinion_teeth, "T, module ", r2(gear_m), ", reduction ", r2(reduction), ":1"));
+    if (worm_drive) {
+        echo(str("gears: 2 x ", gear_T, "T sync gears, module ", r2(gear_m), "; worm and ", worm_teeth, "T wheel, reduction ", worm_teeth, ":1"));
+        echo(str("worm: ", r1(worm_od), " mm across, ", r1(worm_len), " mm long, lead angle ", r1(worm_gam), " deg, so it holds the column with the motor off"));
+    } else
+        echo(str("gears: 2 x ", gear_T, "T + pinion ", pinion_teeth, "T, module ", r2(gear_m), ", reduction ", r2(reduction), ":1"));
     echo(str("drive: one motor turn lifts ", r1(travel_per_motor_rev), " mm; full travel is ", r1(travel / travel_per_motor_rev), " turns"));
     echo(str("hook: needs ", r1(hook_swing), " deg of link swing; links enter at ", r1(tilt_at_entry), " deg"));
+    if (enc_on) {
+        echo(str("enclosure: ", ceil(2 * enc_XO + 2 * enc_cw), " x ", ceil(enc_YF - enc_YB + 2 * enc_cw), " x ", ceil(enc_top + enc_cw - enc_z0), " mm outside, panels ", enc_t, " mm thick, about ", g_of(enc_volume), " g of plastic"));
+        echo(str("enclosure panels: 2 x front/back ", r1(enc_LX), " x ", r1(enc_LZ), " mm; 2 x end ", r1(enc_LY), " x ", r1(enc_LZ), " mm; roof ", r1(enc_LX), " x ", r1(enc_LY),
+                 " mm with a ", r1(enc_slot[2] - enc_slot[0]), " x ", r1(enc_slot[3] - enc_slot[1]), " mm slot centred ", r1(enc_LX / 2), " mm along and ", r1((enc_slot[1] + enc_slot[3]) / 2), " mm in from the edge on the plain plate's side"));
+        echo(str("enclosure tiles: ", 2 * enc_gs[0] * enc_gs[1], " x plate_enc_side (", r1(enc_ts[0]), " x ", r1(enc_ts[1]), "), ",
+                 2 * enc_ge[0] * enc_ge[1], " x plate_enc_end (", r1(enc_te[0]), " x ", r1(enc_te[1]), "), ",
+                 enc_roof_n, " x plate_enc_roof (", r1(enc_tr[0]), " x ", r1(enc_tr[1]), "): enc_tile ", enc_roof_slots, " has the slot",
+                 len(enc_roof_plain) > 0 ? str(", the other ", len(enc_roof_plain), " are plain") : ""));
+        echo(str("enclosure strips: ", len(enc_corner_lens), " corner strips (plate_enc_corners) and ", len(enc_join_lens), " joining strips (plate_enc_joins), printed standing up; ", enc_n_foot, " foot clips (plate_enc_feet)"));
+    } else if (enclosure)
+        echo("enclosure: left out, it needs coiled storage");
     if (hook_swing > tilt_at_entry - 2)
         echo("WARNING: hook is too long for this sprocket. Lower hook_rise or hook_t, or use fewer sprocket teeth.");
     if (plate_t < groove_d + 1.5)
@@ -152,6 +170,12 @@ module zc_report() {
         echo(str("WARNING: a magazine plate (", ceil(mag_size[0]), " x ", ceil(mag_size[1]), " mm) is bigger than the bed (", bed_x, " x ", bed_y, " mm). If your printer is larger, set bed_x and bed_y. Otherwise use fewer links, a longer tail_len, or straight storage."));
     if (coil && show_globe && globe_gap() < 3)
         echo("WARNING: the globe touches the coiled chain when the column is down. Raise guide_pitches or use a smaller globe.");
+    if (top_bc - top_hole_d / 2 < top_boss_r + 2)
+        echo("WARNING: the top plate is too small for its mounting holes. Raise top_plate_d or lower top_hole_d.");
+    if (worm_drive && gb_low < plate_z0 + 0.5)
+        echo("WARNING: the worm gearbox hangs below the base. Use fewer worm_teeth or more sprocket_teeth.");
+    if (worm_drive && worm_gam > 9)
+        echo("WARNING: the worm's lead angle is steep enough that the load may drive it backwards. Lower gear_module.");
     if (travel <= 0)
         echo("WARNING: not enough links for any travel.");
 }

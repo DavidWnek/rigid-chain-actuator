@@ -7,11 +7,15 @@ chain, half a pitch out of step, and leave the housing as one rigid column.
 Run the motor backwards and the column unzips into two flexible chains, which
 wind into a flat coil on each side.
 
-Built for a light globe drop: the globe sits in a cup on top of the column and
-comes down as the column retracts.
+Built for a light globe drop: the column carries a round plate with four
+mounting holes, a worm gearbox holds it wherever the motor stops, and a box
+hides everything that moves.
 
 **[Open the designer in your browser](https://davidwnek.github.io/rigid-chain-actuator/)**
-to set the sizes, watch it move and download the STL files. Nothing to install.
+to set the sizes, watch it zip and spool, and download the STL files. Nothing
+to install.
+
+![links zipping together while the stored chain spools into its coil](preview/zip_and_spool.gif)
 
 ![globe drop](preview/globe_drop.gif) ![zip close-up](preview/zip_closeup.gif)
 
@@ -21,11 +25,14 @@ tested yet, so treat the fits as starting points.
 ## Use it in the browser
 
 The [designer](https://davidwnek.github.io/rigid-chain-actuator/) runs OpenSCAD
-in the page. Change a setting and the model re-renders in about a second; the
-column slider and Play move it without re-rendering. The right-hand panel
-shows travel, the bill of materials and any warnings, and makes each STL (or
-all of them as one zip) from the current settings. The address bar holds the
-settings, so a link to the page is a link to your design.
+in the page. Change a setting and the model re-renders in a second or two. It
+opens with the column running up and down. **Zip point** and **Coil** move in
+close and slow it down so you can watch the links lock and the chain wind on,
+and the slider sets the height by hand. Cutaway takes off the near side plate
+and the near panel of the enclosure. The right-hand panel shows travel, the
+bill of materials and any warnings, and makes each STL (or all of them as one
+zip) from the current settings. The address bar holds the settings, so a link
+to the page is a link to your design.
 
 ## Use it in OpenSCAD
 
@@ -45,7 +52,54 @@ tools/export_stl.sh
 ```
 
 Both take the same `-D name=value` overrides, or `-p zipchain.json -P "Tall 1 m"`.
-The check sweeps the column through one pitch of travel and takes a few minutes.
+The check sweeps the column through one pitch of travel and takes several minutes.
+
+## The top plate
+
+The column ends in a round plate with four mounting holes, on a boss that
+sockets over the cap and is held by one cross pin. It is sized from the column
+(80 mm across at the default sizes). Set `top_plate_d` for a different
+diameter and `top_hole_d` for the holes.
+
+## The drive
+
+`drive` picks how the motor turns the two sprocket shafts.
+
+| | `worm` (default) | `pinion` |
+|---|---|---|
+| Reduction at the default sizes | 30:1 (`worm_teeth`) | 4.25:1 |
+| One motor turn lifts | 5 mm | 35 mm |
+| Motor off | the column should stay where it is | the load can run it back down |
+| Motor | lies flat along the housing | stands out from the cover |
+| Extra parts | worm, worm wheel, gearbox case | pinion |
+
+The worm gearbox is sized from the rest of the design: it uses the same tooth
+size as the two gears that keep the sprockets in step, and the worm is as
+thick as the motor shaft needs. The worm pushes onto the motor's D shaft and
+runs under a helical wheel, whose shaft passes through the cover and plugs
+into one of the gears with a hexagonal stub. The load pushes the worm away
+from the motor onto a flange that runs against the end of the case, so the
+motor's bearings carry no thrust. The teeth are short with a 30 degree
+pressure angle so the worm prints standing on end.
+
+## The enclosure
+
+With `enclosure` ticked the model adds a plain box over the housing, the
+gearbox and both coils. The column comes up through a slot in the roof, and
+the cap plugs that slot when the column is down. At the default sizes the box
+is about 549 x 115 x 208 mm.
+
+Every panel is a flat rectangle. The model splits each one into tiles that fit
+`bed_x` x `bed_y`, or you can cut the panels from sheet: set `enc_wall` to the
+sheet's thickness and take the sizes from the report. Slotted strips hold the
+box together and close the seams: joining strips between tiles and corner
+strips between panels. Foot clips screw to the board and hold the panels 3 mm
+clear of it, which leaves a gap for the motor cable and for air.
+
+The box has to clear the coils, so the column's lowest position is higher and
+you lose about two links of travel. It is also the largest print in the
+project (about 920 g at the default sizes). The report gives the figures for
+your design. The enclosure needs coiled storage.
 
 ## Where the stored chain goes
 
@@ -54,7 +108,7 @@ The check sweeps the column through one pitch of travel and takes a few minutes.
 | | `coil` (default) | `straight` |
 |---|---|---|
 | Stored chain | winds into a flat spiral beside the column | runs straight out along rails |
-| Width at the default sizes | about 0.53 m | about 1.6 m |
+| Width at the default sizes | about 0.55 m | about 1.6 m |
 | Extra parts | 4 magazine plates (2 + 2 mirrored) | 8 rail sections |
 | Friction | higher: the chain is pushed round a curve | lowest |
 
@@ -68,48 +122,82 @@ side plates with dovetails and bolt together through half-height spacers.
 | Part | Qty | How it sits on the bed |
 |---|---|---|
 | `plate_links_A` / `plate_links_B` | 30 links each | as exported, hook layer down |
-| `plate_cap`, `plate_cup` | 1 each | as exported |
+| `plate_cap` | 1 | as exported |
+| `plate_top` | 1 | as exported: top face down, boss up |
 | `plate_sprocket` | 2 | as exported |
 | `plate_gear` | 2 | gear down, shaft up |
-| `plate_pinion` | 1 | flat |
+| `plate_worm` | 1 | standing on its motor end, thin layers, with a brim |
+| `plate_worm_wheel` | 1 | wheel down, shaft up |
+| `plate_gearbox` | 1 | as exported, open side up |
 | `plate_side_drive`, `plate_side_plain`, `plate_cover` | 1 each | outer face down |
 | `plate_magazine`, `plate_magazine_mirror` | 2 each | outer face down, groove up (163 x 190 mm) |
+| `plate_enc_side` | 6 | flat |
+| `plate_enc_end` | 2 | flat |
+| `plate_enc_roof` | 3 | flat; `enc_tile` picks the tile, and the report says which one has the slot |
+| `plate_enc_corners`, `plate_enc_joins` | 1 plate each | the full set of strips, standing up, with a brim |
+| `plate_enc_feet` | 1 plate | the full set of foot clips |
+| `plate_pinion` (pinion drive only) | 1 | flat |
 | `plate_rail` (straight storage only) | 4 per side | as exported, a U channel |
 
 Link B is the mirror image of link A. One dimple on the face marks an A link,
 two mark a B link. Nothing needs supports.
 
 Hardware: 3 mm pins (dowel pins or cut rod) at the length the console prints,
-M4 bolts and nuts, a NEMA 17 stepper with a 5 mm D shaft and four M3 x 8
-screws, and wood screws to fix the unit to a board.
+M4 bolts and nuts, a NEMA 17 stepper with a 5 mm D shaft, four M3 x 8 screws
+for the motor and four M3 x 12 for the gearbox, and wood screws to fix the
+unit and the enclosure's feet to a board.
 
 ## Putting it together
 
 1. Pin each chain: every pin presses into a fork and turns in the tongue.
    Pin the top link of each chain into the cap.
-2. Lay the cover inside face up, screw the motor to its outside and push the
-   pinion on the shaft. Drop both gears onto their stubs **with the two small
-   timing holes pointing at each other**.
-3. Lower the drive side plate over the gear shafts. Slide a sprocket onto each
+2. Build the gearbox on the cover. Push the worm onto the motor shaft and feed
+   it through the large hole in the end of the case until its tip sits in the
+   far wall. Fix the motor with four M3 x 8 screws from inside the case; the
+   holes in the far wall let a hex key reach them. Push the worm wheel's shaft
+   through the cover from its outer face, lower the case over the wheel (the
+   worm turns to let the teeth in), and drive four M3 x 12 screws through the
+   cover into the case.
+3. Rest the cover on the gearbox, inside face up, and prop its ends level.
+   Drop one gear onto the wheel's hexagonal stub and the other onto the round
+   stub, **with the two small timing holes pointing at each other**. The worm
+   locks the wheel, so the first gear only goes on six ways. If its timing
+   hole cannot point straight at the other gear, set the second gear so that
+   its hole is the mirror image of the first.
+4. Lower the drive side plate over the gear shafts. Slide a sprocket onto each
    D key (they only fit one way).
-4. Press a magazine plate into the dovetails at each end of the drive side
+5. Press a magazine plate into the dovetails at each end of the drive side
    plate, groove up. On the left end (chain A, seen from the plain side) that
    is a `plate_magazine`; on the other end a `plate_magazine_mirror`.
-5. Lay the chains in: pin ends in the grooves, knuckles in the sprocket seats,
+6. Lay the chains in: pin ends in the grooves, knuckles in the sprocket seats,
    tails wound into the spirals.
-6. Close with the plain side plate and the other two magazine plates (each
+7. Close with the plain side plate and the other two magazine plates (each
    end takes one plate of each kind, so the pair mirror each other), and bolt
    through: the hub, the two posts and the foot of each magazine.
-7. Screw the housing and the magazines to a board through their feet. The unit
+8. Screw the housing and the magazines to a board through their feet. The unit
    is narrow front to back and will tip over if it is not fixed down.
+9. Build the enclosure round it. Screw the foot clips to the board and stand
+   the wall panels in them, with a joining strip between tiles. Slide corner
+   strips down the four upright corners. Push corner strips onto the edges of
+   the roof and lower it onto the walls, slot over the cap. A drop of glue in
+   the strips makes it permanent; leave one long wall dry so you can get back
+   in.
+10. Sit the top plate on the cap's tenon, above the roof, and push its pin
+    through the boss.
+
+With the pinion drive, step 2 is: screw the motor to the outside of the cover
+and push the pinion onto its shaft. Both gears then sit on round stubs.
 
 ## Things to know
 
-- Travel is roughly `(links_per_chain - 6) x pitch`.
+- Travel is roughly `(links_per_chain - 6) x pitch`, and about two links less
+  with the enclosure.
 - A magazine plate grows with the travel. The console warns when it is bigger
   than `bed_x` x `bed_y`; the "Tall 1 m" preset needs about 222 x 244 mm.
-- The motor holds the column up only while it is powered, and there are no
-  end stops. Set travel limits in whatever drives the stepper.
+- The worm's shallow lead angle (about 6 degrees) should hold the column with
+  the motor off. The pinion drive will not. Neither has end stops, so set
+  travel limits in whatever drives the stepper.
+- A printed worm wears. Grease it, and keep the load light.
 - `fit`, `pin_free` and `pin_grip` depend on your printer. Print two A links
   and two B links first, pin them, and check they zip and bend freely before
   printing the rest. Every bit of play in the joints shows up as lean at the
@@ -122,7 +210,7 @@ screws, and wood screws to fix the unit to a board.
 | Path | What |
 |---|---|
 | `zipchain.scad` | the model: parameters at the top, then the includes |
-| `lib/` | links, sprocket and gears, chain path, housing, magazine, cap, assembly |
+| `lib/` | links, sprockets and gears, chain path, housing, worm gearbox, magazine, cap and top plate, enclosure, assembly |
 | `zipchain.json` | Customizer presets |
 | `tools/check_fit.py` | collision sweep (Python standard library + `openscad`) |
 | `tools/export_stl.sh` | exports every printable part to `stl/` |

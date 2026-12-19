@@ -27,6 +27,8 @@ GROUPS = [
     ("cap", "cap against the top links"),
     ("housing", "chains, sprockets and gears against the plates"),
     ("coil", "stored chain against its magazine and itself"),
+    ("worm", "worm, wheel and gearbox"),
+    ("enclosure", "enclosure against everything inside it"),
 ]
 
 
@@ -84,19 +86,24 @@ def main():
     pitch = scad_value(exe, extra, "pitch")
     base = scad_value(exe, extra, "check_base")
     ext_min = scad_value(exe, extra, "ext_min")
-    coiled = scad_value(exe, extra, "coil") > 0
+    have = {"coil": scad_value(exe, extra, "coil") > 0,
+            "worm": scad_value(exe, extra, "worm") > 0,
+            "enclosure": scad_value(exe, extra, "enc") > 0}
     worst = 0.0
     with tempfile.TemporaryDirectory() as tmp:
         for key, label in GROUPS:
             group_worst = 0.0
-            if key == "coil" and not coiled:
+            if not have.get(key, True):
                 continue
-            # the coil is checked with every link, column down, where it is fullest;
-            # everything else happens near the sprockets and needs only a short chain
-            short = [] if key == "coil" else ["-D", "links_per_chain=8"]
-            start = ext_min if key == "coil" else base
-            for k in range(STEPS):
-                ext = start + pitch * k / STEPS
+            # The coil and the enclosure are checked with every link, from the
+            # column's lowest position, where the coil is fullest.  The rest
+            # happens near the sprockets and needs only a short chain.
+            full = key in ("coil", "worm", "enclosure")
+            short = [] if full else ["-D", "links_per_chain=8"]
+            start = ext_min if full else base
+            steps = 3 if key == "enclosure" else STEPS
+            for k in range(steps):
+                ext = start + pitch * k / steps
                 out = os.path.join(tmp, "c.stl")
                 if os.path.exists(out):
                     os.remove(out)

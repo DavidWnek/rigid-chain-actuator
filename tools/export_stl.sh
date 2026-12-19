@@ -7,15 +7,35 @@ cd "$(dirname "$0")/.."
 OPENSCAD=$(command -v openscad || echo /Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD)
 mkdir -p stl
 rm -f stl/*.stl
-# the stored chain needs either magazine plates or rails, depending on "storage"
-if "$OPENSCAD" -o stl/.report.echo -D 'part="none"' "$@" zipchain.scad >/dev/null 2>&1 && grep -q "storage: coiled" stl/.report.echo; then
-    store="magazine magazine_mirror"
-else
-    store="rail"
-fi
+# the first line of the report says which options this design uses
+"$OPENSCAD" -o stl/.report.echo -D 'part="none"' "$@" zipchain.scad >/dev/null 2>&1 || true
+info=$(grep -m1 'pitch=' stl/.report.echo || true)
 rm -f stl/.report.echo
-for part in link_A link_B links_A links_B sprocket gear pinion side_drive side_plain cover cap cup $store; do
-    echo "exporting $part"
-    "$OPENSCAD" -o "stl/$part.stl" --export-format binstl -D "part=\"plate_$part\"" "$@" zipchain.scad 2>&1 | grep -E "WARNING|ERROR|plate holds" || true
-done
+value() { echo "$info" | sed -n "s/.* $1=\([0-9]*\).*/\1/p"; }
+[ -n "$info" ] || { echo "OpenSCAD could not evaluate the design"; exit 1; }
+
+parts="link_A link_B links_A links_B sprocket gear"
+if [ "$(value worm)" = 1 ]; then parts="$parts worm worm_wheel gearbox"; else parts="$parts pinion"; fi
+parts="$parts side_drive side_plain cover cap top"
+# the stored chain needs either magazine plates or rails, depending on "storage"
+if [ "$(value coil)" = 1 ]; then parts="$parts magazine magazine_mirror"; else parts="$parts rail"; fi
+if [ "$(value enc)" = 1 ]; then
+    parts="$parts enc_side enc_end enc_corners enc_feet"
+    [ "$(value joins)" -gt 0 ] && parts="$parts enc_joins"
+fi
+
+export_part() {   # part, file, extra OpenSCAD arguments
+    part=$1; file=$2; shift 2
+    echo "exporting $file"
+    "$OPENSCAD" -o "stl/$file.stl" --export-format binstl -D "part=\"plate_$part\"" "$@" zipchain.scad 2>&1 | grep -E "WARNING|ERROR|plate holds" || true
+}
+for part in $parts; do export_part "$part" "$part" "$@"; done
+# one file per roof tile; the report says which ones are the same
+if [ "$(value enc)" = 1 ]; then
+    k=0
+    while [ "$k" -lt "$(value roof_tiles)" ]; do
+        export_part enc_roof "enc_roof_$k" "$@" -D "enc_tile=$k"
+        k=$((k + 1))
+    done
+fi
 echo "done: $(ls stl | wc -l | tr -d ' ') files in ./stl"

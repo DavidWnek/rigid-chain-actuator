@@ -48,8 +48,9 @@ module sprocket() {
 
 function inv_deg(a) = tan(a) * 180 / PI - a;
 
-function gear_tooth(T, m, pa, bl) =
-    let (r = m * T / 2, rb = r * cos(pa), ra = r + m, rf = r - 1.25 * m,
+// ha and hf are the tooth height above and below the pitch circle, in modules
+function gear_tooth(T, m, pa, bl, ha = 1, hf = 1.25) =
+    let (r = m * T / 2, rb = r * cos(pa), ra = r + ha * m, rf = r - hf * m,
          g = 90 / T + inv_deg(pa) - bl / (2 * r) * 180 / PI,
          r0 = max(rb, rf), n = 10,
          up = [for (i = [0:n]) let (R = r0 + (ra - r0) * i / n, th = g - inv_deg(acos(rb / R))) R * [cos(th), sin(th)]],
@@ -57,10 +58,21 @@ function gear_tooth(T, m, pa, bl) =
     concat([(rf - 0.2) * [cos(g), sin(g)]], up, dn, [(rf - 0.2) * [cos(-g), sin(-g)]]);
 
 // A tooth is centred on +X at rotation 0.
-module gear_2d(T, m, pa = 20, bl = 0.15) {
-    rf = m * T / 2 - 1.25 * m;
+module gear_2d(T, m, pa = 20, bl = 0.15, ha = 1, hf = 1.25) {
+    rf = m * T / 2 - hf * m;
     circle(r = rf);
-    for (i = [0:T - 1]) rotate(i * 360 / T) polygon(gear_tooth(T, m, pa, bl));
+    for (i = [0:T - 1]) rotate(i * 360 / T) polygon(gear_tooth(T, m, pa, bl, ha, hf));
+}
+
+module hex_2d(af) { circle(d = af / cos(30), $fn = 6); }
+
+// bore that pushes onto the motor's D shaft
+module motor_bore_2d() {
+    intersection() {
+        circle(d = motor_shaft_d + 0.2);
+        if (motor_shaft_flat > 0)
+            translate([-motor_shaft_d, -motor_shaft_d / 2 - 0.1]) square([2 * motor_shaft_d, motor_shaft_flat + 0.2]);
+    }
 }
 
 // Sync gear with its shaft, printed gear down.
@@ -80,8 +92,9 @@ module gear_shaft(key_rot = 0) {
             rotate(key_rot) linear_extrude(z4) key_2d();
             cylinder(d = shaft_end, h = z5);
         }
-        // socket for the stub on the cover
-        translate([0, 0, -1]) cylinder(d = shaft_end + 0.4, h = gear_w - 1);
+        // hexagonal socket: turns on the round stub of the cover, or takes the
+        // drive stub of the worm wheel
+        translate([0, 0, -1]) linear_extrude(gear_w - 1) hex_2d(shaft_end + 0.4);
         // timing mark: build with the two marks pointing at each other
         rotate(-90 / gear_T) translate([gear_m * gear_T / 2 - 1.25 * gear_m - 3, 0, -1]) cylinder(d = 2, h = z1 + 2);
         // lightening holes
@@ -96,13 +109,38 @@ module gear_shaft(key_rot = 0) {
 module pinion() {
     difference() {
         linear_extrude(gear_w) gear_2d(pinion_teeth, gear_m);
-        translate([0, 0, -1]) linear_extrude(gear_w + 2) intersection() {
-            circle(d = motor_shaft_d + 0.2);
-            if (motor_shaft_flat > 0)
-                translate([-motor_shaft_d, -motor_shaft_d / 2 - 0.1]) square([2 * motor_shaft_d, motor_shaft_flat + 0.2]);
-        }
+        translate([0, 0, -1]) linear_extrude(gear_w + 2) motor_bore_2d();
     }
 }
+
+// ---- worm drive ---------------------------------------------------------------
+// A single start worm on the motor shaft turns a helical wheel that plugs into
+// sync gear A.  In the plane through the worm's axis the pair is a rack and a
+// spur gear, so the wheel uses the same involute as the other gears; its teeth
+// are twisted by the worm's lead angle.  The steep pressure angle and short
+// teeth are there so the worm prints standing on end.
+worm_drive = drive == "worm";
+wm        = gear_m;                         // module
+w_pa      = 30;                             // pressure angle
+w_ha      = 0.9;                            // tooth height above the pitch line, in modules
+w_hf      = 1.1;                            // and below it
+w_bl      = 0.2;                            // backlash taken off the worm's thread
+wp        = PI * wm;                        // axial pitch, which is also the lead
+worm_root = motor_shaft_d + 5.2;            // leaves 2.6 mm of plastic round the motor shaft
+worm_d    = worm_root + 2 * w_hf * wm;      // pitch diameter
+worm_od   = worm_d + 2 * w_ha * wm;
+worm_gam  = atan(wm / worm_d);              // lead angle
+wheel_d   = wm * worm_teeth;
+wheel_od  = wheel_d + 2 * w_ha * wm;
+worm_a    = (worm_d + wheel_d) / 2 + 0.1;   // centre distance
+wheel_w   = max(gear_w, round(0.7 * worm_d));
+wheel_tw  = wheel_w * tan(worm_gam) / (wheel_d / 2) * 180 / PI;   // twist of the wheel's teeth over its width, degrees
+
+// Cross section of the worm, square to its axis.  The thread is centred on +X.
+function worm_r(th) =
+    min(worm_od / 2, max(worm_root / 2,
+        worm_d / 2 + ((wp / 2 - w_bl) / 2 - wp * abs(th) / 360) / tan(w_pa)));
+module worm_2d() { polygon([for (th = [-180:3:177]) worm_r(th) * [cos(th), sin(th)]]); }
 
 // Angle of the key relative to the gear teeth so that both shafts can use the
 // same print and the two chains still meet half a pitch out of step.

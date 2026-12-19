@@ -42,6 +42,15 @@
             "sprocket_teeth": "6",
             "globe_d": "150",
             "storage": "straight"
+        },
+        "Open frame, pinion drive": {
+            "links_per_chain": "30",
+            "pitch": "25",
+            "chain_gap": "26",
+            "sprocket_teeth": "6",
+            "globe_d": "150",
+            "drive": "pinion",
+            "enclosure": "false"
         }
     }
 }

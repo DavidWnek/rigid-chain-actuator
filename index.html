@@ -14,7 +14,7 @@
       <span class="mark" aria-hidden="true"><i></i><i></i></span>
       <h1>Zip chain actuator</h1>
     </div>
-    <p>Two printed chains zip into one rigid column. Set the sizes, watch it move, download the parts.</p>
+    <p>Two printed chains zip into one rigid column. Set the sizes, watch it zip and spool, download the parts.</p>
     <a href="https://github.com/DavidWnek/rigid-chain-actuator">Source on GitHub</a>
   </header>
 
@@ -29,8 +29,12 @@
         <span class="toggles">
           <label><input id="cutaway" type="checkbox" checked> Cutaway</label>
           <label><input id="globe" type="checkbox" checked> Globe</label>
-          <button id="fit" type="button">Fit view</button>
         </span>
+      </div>
+      <div class="hud views" role="group" aria-label="What to look at">
+        <button type="button" data-look="all" aria-pressed="true">Whole machine</button>
+        <button type="button" data-look="zip" aria-pressed="false">Zip point</button>
+        <button type="button" data-look="coil" aria-pressed="false" id="look-coil">Coil</button>
       </div>
       <div class="hud bottom">
         <button id="play" type="button" aria-pressed="false">Play</button>

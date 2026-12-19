@@ -110,7 +110,10 @@ class ScadPool {
 
 function makeKinematics(dims, path) {
   const [P, w, W, pinD, pinLen, links, extMin, extMax, Rp, N, wrapLen, keyRot, gearT, pinionT, motorAng,
-    cax, mx, mz, coil, rails, globeD, capH, floorZ, magW, magH] = dims;
+    cax, mx, mz, coil, rails, globeD, capH, floorZ, magW, magH,
+    worm, wormT, wormPhase, wormY, wormZ,
+    enc, encSide, encEnd, encJoins, encCorners, encFeet, roofPlain, roofPlainN,
+    coilX, coilZ, coilR] = dims;
 
   // pin path of chain A: straight up the column for s >= 0, a table below that
   const pathA = (s) => {
@@ -145,6 +148,8 @@ function makeKinematics(dims, path) {
 
   return {
     P, w, W, pinD, pinLen, links, extMin, extMax, Rp, N, coil: coil > 0, rails, globeD, capH, floorZ, magW, magH, cax, mx, mz,
+    worm: worm > 0, wormY, wormZ, coilX, coilZ, coilR,
+    enc: enc > 0, encSide, encEnd, encJoins, encCorners, encFeet, roofPlain, roofPlainN, roofSlots: [],
     pose(e) {
       const ssA = chainS(e), ssB = chainS(e + P / 2);
       const pinsA = ssA.map(pathA), pinsB = ssB.map(pathA);
@@ -152,7 +157,8 @@ function makeKinematics(dims, path) {
       const tauA = rotA - keyRot;
       const tauB = 180 + 180 / gearT - tauA;
       const tauP = motorAng + 180 + 180 / pinionT - ((tauA - motorAng) * gearT) / pinionT;
-      return { pinsA, pinsB, rotA, rotB: tauB + keyRot, tauA, tauB, tauP };
+      const tauW = wormT * tauA + wormPhase;                 // the worm turns once per wheel tooth
+      return { pinsA, pinsB, rotA, rotB: tauB + keyRot, tauA, tauB, tauP, tauW };
     },
   };
 }
@@ -162,6 +168,8 @@ const placeLink = (W, D, U) =>
   M.chain(M.T(D[0], W / 2, D[1]), M.RY((Math.atan2(U[0] - D[0], U[1] - D[1]) * 180) / Math.PI), M.RX(90));
 // turn something that was rendered in place about a shaft (shafts lie along Y)
 const spin = (x, z, deg, shiftX = 0) => M.chain(M.T(x + shiftX, 0, z), M.RY(-deg), M.T(-x, 0, -z));
+// the same for the worm, whose axis lies along X
+const spinX = (y, z, deg) => M.chain(M.T(0, y, z), M.RX(-deg), M.T(0, -y, -z));
 const MIRROR_X = M.S(-1, 1, 1);
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -169,16 +177,26 @@ const COLORS = {
   linkA: rgb('#e8b23a'), linkB: rgb('#3aa0c8'), pin: rgb('#c9ccd1'), cap: rgb('#8a63b8'),
   sprocket: rgb('#8a8f98'), gear: rgb('#5b8c5a'), pinion: rgb('#d9534f'), plate: rgb('#d8d4cc'),
   store: rgb('#b9b4aa'), motor: rgb('#3d4046'), globe: rgb('#ffffff'), board: rgb('#6b5a48'),
+  wheel: rgb('#c9a227'), gearbox: rgb('#9aa7b4'), enc: rgb('#39424f'),
 };
 
 // ---- the page ----------------------------------------------------------------
 
-const PART_NAMES = ['link', 'cap', 'sprocket', 'gear', 'pinion', 'drive', 'plain', 'cover', 'motor', 'store_front', 'store_back'];
-const VIEW_ONLY = new Set(['part', 'extend', 'animate', 'cutaway', 'show_globe']);
+const PART_NAMES = ['link', 'cap', 'sprocket', 'gear', 'pinion', 'worm', 'wheel', 'gearbox', 'drive', 'plain', 'cover', 'motor',
+  'store_front', 'store_back', 'enc_near', 'enc_rest'];
+// which of them a design has
+const hasPart = (k, n) =>
+  n === 'store_back' ? k.coil
+  : n === 'store_front' ? k.coil || k.rails > 0
+  : n === 'pinion' ? !k.worm
+  : n === 'worm' || n === 'wheel' || n === 'gearbox' ? k.worm
+  : n === 'enc_near' || n === 'enc_rest' ? k.enc
+  : true;
+const VIEW_ONLY = new Set(['part', 'extend', 'animate', 'cutaway', 'show_globe', 'enc_tile']);
 
 const state = {
   groups: [], params: new Map(), values: {},
-  extend: 0.6, cutaway: true, globe: true, playing: false, playDir: 1,
+  extend: 0.6, cutaway: true, globe: true, playing: false, playDir: 1, playRate: 1, started: false, look: 'all',
   generation: 0, kin: null, boxes: {}, lastRadius: 0,
 };
 let viewer, pool;
@@ -288,6 +306,7 @@ function buildControls(presets) {
     sum.textContent = g.name.replace(/ - .*/, '');
     det.appendChild(sum);
     for (const p of g.params) {
+      if (VIEW_ONLY.has(p.name)) continue;
       const row = document.createElement('div');
       row.className = 'param';
       row.dataset.row = p.name;
@@ -350,7 +369,7 @@ function buildControls(presets) {
 
 function parseEcho(log, echoFile) {
   const text = (echoFile ? new TextDecoder().decode(echoFile) : '') + '\n' + log.join('\n');
-  const out = { dims: null, path: null, report: [], warnings: [] };
+  const out = { dims: null, path: null, slots: [], report: [], warnings: [] };
   const seen = new Set();
   for (const line of text.split('\n')) {
     const m = line.match(/^ECHO: "(.*)"\s*$/);
@@ -359,6 +378,7 @@ function parseEcho(log, echoFile) {
     const s = m[1];
     if (s.startsWith('ZC|dims|')) out.dims = JSON.parse(s.slice(8));
     else if (s.startsWith('ZC|path|')) out.path = JSON.parse(s.slice(8));
+    else if (s.startsWith('ZC|slots|')) out.slots = JSON.parse(s.slice(9));
     else if (s.startsWith('WARNING')) out.warnings.push(s.replace(/^WARNING:\s*/, ''));
     else if (!s.startsWith('pitch=') && !s.startsWith('===')) out.report.push(s);
   }
@@ -377,7 +397,8 @@ async function rebuild() {
     const meta = parseEcho(metaRun.log, metaRun.data);
     if (!meta.dims || !meta.path) throw new Error('OpenSCAD could not evaluate this design:\n' + metaRun.log.slice(-6).join('\n'));
     const kin = makeKinematics(meta.dims, meta.path);
-    const wanted = PART_NAMES.filter((n) => (n === 'store_back' ? kin.coil : n === 'store_front' ? kin.coil || kin.rails > 0 : true));
+    kin.roofSlots = meta.slots;
+    const wanted = PART_NAMES.filter((n) => hasPart(kin, n));
     let done = 0;
     const meshes = await Promise.all(wanted.map(async (name) => {
       const r = await pool.run([...base, '-D', 'part="web"', '-D', `web_name="${name}"`, '--export-format=binstl', '-o', '/out.stl'], '/out.stl', gen);
@@ -395,9 +416,17 @@ async function rebuild() {
     state.kin = kin;
     showReport(meta, kin);
     showFiles(kin);
+    $('#look-coil').hidden = !kin.coil;
     drawScene();
-    frame(false);
+    // a close-up keeps its camera; the whole view follows the design's size
+    if (state.look === 'coil' && !kin.coil) look('all');
+    else if (state.look === 'all') frame(false);
     setStatus('');
+    // run it the first time a design appears, so the page opens moving
+    if (!state.started) {
+      state.started = true;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { state.playing = true; syncPlay(); }
+    }
   } catch (e) {
     if (e.message === 'superseded') return;
     console.error(e);
@@ -412,7 +441,7 @@ function sceneBox() {
   const k = state.kin;
   if (!k) return [[-300, -60, -80], [300, 60, 600]];
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  for (const name of ['drive', 'cover', 'motor', 'store_front']) {
+  for (const name of ['drive', 'cover', 'motor', 'store_front', 'gearbox', 'enc_rest']) {
     const b = state.boxes[name];
     if (!b) continue;
     for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b[0][i]); hi[i] = Math.max(hi[i], b[1][i]); }
@@ -454,9 +483,15 @@ function drawScene() {
   add('sprocket', spin(k.cax, 0, pose.rotB, -2 * k.cax), COLORS.sprocket);
   add('gear', spin(k.cax, 0, pose.tauA), COLORS.gear);
   add('gear', spin(k.cax, 0, pose.tauB, -2 * k.cax), COLORS.gear);
-  add('pinion', spin(k.mx, k.mz, pose.tauP), COLORS.pinion);
-
   const I = M.ident();
+  if (k.worm) {
+    add('wheel', spin(k.cax, 0, pose.tauA), COLORS.wheel);
+    add('worm', spinX(k.wormY, k.wormZ, pose.tauW), COLORS.pinion);
+    add('gearbox', I, COLORS.gearbox, state.cutaway ? 0.3 : 1);
+  } else {
+    add('pinion', spin(k.mx, k.mz, pose.tauP), COLORS.pinion);
+  }
+
   add('drive', I, COLORS.plate);
   add('motor', I, COLORS.motor);
   add('store_front', I, COLORS.store);
@@ -465,10 +500,15 @@ function drawScene() {
     add('plain', I, COLORS.plate);
     add('store_back', I, COLORS.store);
   }
+  if (k.enc) {
+    add('enc_rest', I, COLORS.enc);
+    if (!state.cutaway) add('enc_near', I, COLORS.enc);
+  }
   // the board everything is screwed to
   const box = sceneBox();
   const bw = Math.max(-box[0][0], box[1][0]) * 2 + 60;
-  add('box', M.mul(M.T(0, 0, k.floorZ - 9), M.S(bw, 180, 18)), COLORS.board);
+  const by0 = Math.min(-90, box[0][1] - 30), by1 = Math.max(90, box[1][1] + 30);
+  add('box', M.mul(M.T(0, (by0 + by1) / 2, k.floorZ - 9), M.S(bw, by1 - by0, 18)), COLORS.board);
 
   if (state.globe) {
     const r = k.globeD / 2;
@@ -502,21 +542,33 @@ function showReport(meta, k) {
 
 // ---- downloads ---------------------------------------------------------------
 
+// [part, what it is, file name if not the part's own, extra OpenSCAD settings]
 function fileList(k) {
   const list = [
     ['links_A', `A links, a bed full (${k.links} needed)`], ['links_B', `B links, a bed full (${k.links} needed)`],
     ['link_A', 'one A link'], ['link_B', 'one B link'],
-    ['sprocket', 'sprocket × 2'], ['gear', 'gear and shaft × 2'], ['pinion', 'motor pinion'],
-    ['side_drive', 'drive side plate'], ['side_plain', 'plain side plate'], ['cover', 'gear cover'],
-    ['cap', 'cap'], ['cup', 'globe cup'],
+    ['sprocket', 'sprocket × 2'], ['gear', 'gear and shaft × 2'],
   ];
+  if (k.worm) list.push(['worm', 'worm (print standing up)'], ['worm_wheel', 'worm wheel'], ['gearbox', 'gearbox case']);
+  else list.push(['pinion', 'motor pinion']);
+  list.push(['side_drive', 'drive side plate'], ['side_plain', 'plain side plate'], ['cover', 'gear cover'],
+    ['cap', 'cap'], ['top', 'top plate']);
   if (k.coil) list.push(['magazine', 'magazine plate × 2'], ['magazine_mirror', 'magazine plate, mirrored × 2']);
   else if (k.rails > 0) list.push(['rail', `tail rail × ${2 * k.rails}`]);
-  return list;
+  if (k.enc) {
+    list.push(['enc_side', `enclosure, front and back tile × ${k.encSide}`], ['enc_end', `enclosure, end tile × ${k.encEnd}`]);
+    if (k.roofPlainN > 0) list.push(['enc_roof', `enclosure, roof tile × ${k.roofPlainN}`, 'enc_roof', ['-D', `enc_tile=${k.roofPlain}`]]);
+    k.roofSlots.forEach((t, i) => list.push(['enc_roof', 'enclosure, roof tile with the slot',
+      k.roofSlots.length > 1 ? `enc_roof_slot_${i + 1}` : 'enc_roof_slot', ['-D', `enc_tile=${t}`]]));
+    list.push(['enc_corners', `enclosure, ${k.encCorners} corner strips`]);
+    if (k.encJoins > 0) list.push(['enc_joins', `enclosure, ${k.encJoins} joining strips`]);
+    list.push(['enc_feet', `enclosure, ${k.encFeet} foot clips`]);
+  }
+  return list.map(([part, text, file, extra]) => ({ part, text, file: file || part, extra: extra || [] }));
 }
 
-async function renderPart(part) {
-  const r = await pool.run(['/zc/zipchain.scad', ...defineArgs(), '-D', `part="plate_${part}"`, '--export-format=binstl', '-o', '/out.stl'], '/out.stl');
+async function renderPart(part, extra = []) {
+  const r = await pool.run(['/zc/zipchain.scad', ...defineArgs(), ...extra, '-D', `part="plate_${part}"`, '--export-format=binstl', '-o', '/out.stl'], '/out.stl');
   if (!r.data) throw new Error(`OpenSCAD could not make ${part}`);
   return r.data;
 }
@@ -534,14 +586,14 @@ function save(bytes, name, type) {
 function showFiles(k) {
   const host = $('#files');
   host.textContent = '';
-  for (const [part, text] of fileList(k)) {
+  for (const { part, text, file, extra } of fileList(k)) {
     const b = document.createElement('button');
     b.className = 'file';
-    b.innerHTML = `<span></span><code>${part}.stl</code>`;
+    b.innerHTML = `<span></span><code>${file}.stl</code>`;
     b.firstChild.textContent = text;
     b.addEventListener('click', async () => {
       b.disabled = true;
-      try { save(await renderPart(part), `zipchain-${part}.stl`, 'model/stl'); }
+      try { save(await renderPart(part, extra), `zipchain-${file}.stl`, 'model/stl'); }
       catch (e) { setStatus(e.message, false); }
       b.disabled = false;
     });
@@ -589,10 +641,10 @@ async function downloadAll() {
   const list = fileList(k);
   let done = 0;
   try {
-    const entries = await Promise.all(list.map(async ([part]) => {
-      const data = await renderPart(part);
+    const entries = await Promise.all(list.map(async ({ part, file, extra }) => {
+      const data = await renderPart(part, extra);
       btn.textContent = `Rendering ${++done} / ${list.length}…`;
-      return { name: `zipchain-${part}.stl`, data };
+      return { name: `zipchain-${file}.stl`, data };
     }));
     const notes = [`Zip chain actuator`, `Made at ${location.href}`, '', `OpenSCAD settings: ${flagsText() || '(defaults)'}`, '',
       ...$('#report').innerText.split('\n')].join('\n');
@@ -605,8 +657,44 @@ async function downloadAll() {
   btn.disabled = false;
 }
 
+// ---- what to look at -----------------------------------------------------------
+
+function syncPlay() {
+  $('#play').textContent = state.playing ? 'Pause' : 'Play';
+  $('#play').setAttribute('aria-pressed', state.playing);
+}
+
+// Close-ups run slower, so there is time to see a link lock or a turn wind on.
+function look(what) {
+  const k = state.kin;
+  if (!k) return;
+  state.look = what;
+  for (const b of document.querySelectorAll('.views button')) b.setAttribute('aria-pressed', b.dataset.look === what);
+  if (what === 'all') {
+    state.playRate = 1;
+    viewer.cam.az = -68; viewer.cam.el = 14;
+    frame(true);
+    return;
+  }
+  // the near plate and panel are in the way of both close-ups
+  if (!state.cutaway) { state.cutaway = true; $('#cutaway').checked = true; }
+  const y = k.W / 2 + 8;
+  if (what === 'zip') {
+    state.playRate = 0.22;
+    viewer.cam.az = -82; viewer.cam.el = 6;
+    const hx = k.w / 2 + 2 * k.Rp + k.P;
+    viewer.fit([[-hx, -y, -k.Rp - 1.2 * k.P], [hx, y, k.Rp + 3.5 * k.P]]);
+  } else {
+    state.playRate = 0.4;
+    viewer.cam.az = -84; viewer.cam.el = 5;
+    viewer.fit([[k.coilX - k.coilR - 6, -y, Math.min(k.floorZ, k.coilZ - k.coilR - 6)], [k.cax + k.Rp + 6, y, k.coilZ + k.coilR + 6]]);
+  }
+  if (!state.playing) { state.playing = true; syncPlay(); }
+  drawScene();
+}
+
 // handy in the browser console
-window.zipchain = { state, renderPart, zipStore, fileList, rebuild };
+window.zipchain = { state, renderPart, zipStore, fileList, rebuild, look, get viewer() { return viewer; } };
 
 // ---- start -------------------------------------------------------------------
 
@@ -650,11 +738,10 @@ async function main() {
   const ext = $('#extend');
   ext.value = state.extend;
   ext.addEventListener('input', () => { state.extend = Number(ext.value); state.playing = false; syncPlay(); drawScene(); });
-  const syncPlay = () => { $('#play').textContent = state.playing ? 'Pause' : 'Play'; $('#play').setAttribute('aria-pressed', state.playing); };
   $('#play').addEventListener('click', () => { state.playing = !state.playing; syncPlay(); });
   $('#cutaway').addEventListener('change', (ev) => { state.cutaway = ev.target.checked; drawScene(); });
   $('#globe').addEventListener('change', (ev) => { state.globe = ev.target.checked; drawScene(); });
-  $('#fit').addEventListener('click', () => frame(true));
+  for (const b of document.querySelectorAll('.views button')) b.addEventListener('click', () => look(b.dataset.look));
   $('#all').addEventListener('click', downloadAll);
   $('#copy').addEventListener('click', async () => {
     await navigator.clipboard.writeText(flagsText());
@@ -668,7 +755,7 @@ async function main() {
     const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (!state.playing || !state.kin) return;
-    state.extend += (state.playDir * dt) / 7;                 // seven seconds each way
+    state.extend += (state.playDir * state.playRate * dt) / 7;     // seven seconds each way, slower in a close-up
     if (state.extend >= 1) { state.extend = 1; state.playDir = -1; }
     if (state.extend <= 0) { state.extend = 0; state.playDir = 1; }
     ext.value = state.extend;
