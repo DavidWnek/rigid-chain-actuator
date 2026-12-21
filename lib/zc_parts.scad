@@ -13,10 +13,10 @@ function tau_P(e)  = motor_ang + 180 + 180 / pinion_teeth
                      - (tau_A(e) - motor_ang) * gear_T / pinion_teeth;
 // worm: puts a gap of the thread under whichever wheel tooth is at the bottom
 function tau_W(e)  = worm_teeth * (tau_A(e) + wheel_tw / 2 + 90)
-                     + 360 * (CA[0] - worm_x0 + worm_zs) / wp + 180;
+                     + 360 * (CA[0] - worm_xt - worm_z0) / wp;
 
 module sprocket_placed(sx, rot) {
-    translate([sx * CA[0], Yi - 0.3, 0]) rotate([90, 0, 0]) rotate(rot) sprocket();
+    translate([sx * CA[0], Yi - sp_boss_h - 0.3, 0]) rotate([90, 0, 0]) rotate(rot) sprocket();
 }
 module sprockets(e) {
     sprocket_placed(1, psi_A(e));

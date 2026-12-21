@@ -13,8 +13,8 @@ xc  = w / 2;                       // mating plane
 face_gap = 0.1;                    // total daylight left between the two chains' front faces
 xf  = xc - face_gap / 2;           // a link's own front face
 
-r_b = knuckle_r;                   // tongue knuckle (sprocket roller) radius
-r_e = knuckle_r;                   // fork knuckle radius
+r_b = knuckle_r;                   // knuckle (sprocket roller) radius
+r_e = knuckle_r;                   // radius of the cheek round the lower pin
 r_slot = r_b + fit + 0.1;          // cavity the neighbour's knuckle turns in
 
 // layer stack along the pin axis
@@ -113,6 +113,18 @@ mag_C     = mag_E - mag_rout * [cos(mag_phi0), sin(mag_phi0)];   // coil centre
 
 function lerp(a, b, t) = a + (b - a) * t;
 
+// A round hole that prints lying on its side.  Above the middle the wall
+// leans in at 45 degrees instead of closing over as an arch, and stops at a
+// flat narrow enough to bridge (never lower than the top of the circle).
+// The roof points along +Y; "turn" swings it.
+module teardrop_2d(d, turn = 0, flat = 2) {
+    r = d / 2;
+    f = min(flat / 2, r * (sqrt(2) - 1));
+    circle(d = d);
+    rotate(turn) polygon([[-r * cos(45), r * sin(45)], [r * cos(45), r * sin(45)],
+                          [f, r * sqrt(2) - f], [-f, r * sqrt(2) - f]]);
+}
+
 // extension at which a full set of links sits round the sprockets (used by tools/check_fit.py)
 check_base = guide_h + 1.3 * P;
 
@@ -164,6 +176,8 @@ module zc_report() {
         echo("WARNING: plate_t is too thin for the pin grooves. Raise plate_t or lower pin_stick.");
     if (xf - x_cb < 4)
         echo("WARNING: centre layer is thin. Raise chain_gap.");
+    if (cheek_t < 3)
+        echo(str("WARNING: the cheek round the lower pin is only ", r1(cheek_t), " mm thick at the pin, because its underside is cut back at 45 degrees to print without support. Raise t_roof to ", ceil(pin_reach + 4 - layer_gap), " or more."));
     if (w - Ro * cos(phi_tip) < r_e * 0.6)
         echo("WARNING: hook reaches the opposite pin. Raise chain_gap or lower hook_rise / hook_t / lip_t.");
     if (coil && (min(mag_size) > min(bed_x, bed_y) || max(mag_size) > max(bed_x, bed_y)))

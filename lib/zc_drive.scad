@@ -30,17 +30,22 @@ module sprocket_2d() {
 sprocket_t   = t_center - 0.6;                          // disc thickness
 hub_r        = min(Rp * cos(180 / N) - r_e - 1.2, 16);  // clears the chain's side layers
 cavity       = W + 2 * side_clear;                      // between the side plates
-hub_len      = cavity - 0.6;
+// The disc runs in the chain's centre layer, part way across the cavity.  A
+// hub under it would leave the disc hanging in the air on the print bed, so
+// that length is a boss on the drive-side plate instead and the disc prints
+// flat on the bed with its hub on top.
+sp_boss_h    = side_clear + a_mid - 0.3 - sprocket_t / 2;   // boss on the drive-side plate
+sp_hub_len   = cavity - 0.6 - sp_boss_h;                    // disc and hub together
 
-// Sprocket, printed flat.  z = 0 is the hub face that runs against the drive-side plate.
+// Sprocket, printed as drawn.  z = 0 is the disc face that runs against the
+// boss on the drive-side plate; the hub points at the plain plate.
 module sprocket() {
-    z_disc = (side_clear + a_mid) - 0.3 - sprocket_t / 2;
     difference() {
         union() {
-            cylinder(r = hub_r, h = hub_len);
-            translate([0, 0, z_disc]) linear_extrude(sprocket_t) sprocket_2d();
+            cylinder(r = hub_r, h = sp_hub_len);
+            linear_extrude(sprocket_t) sprocket_2d();
         }
-        translate([0, 0, -1]) linear_extrude(hub_len + 2) key_2d(0.3);
+        translate([0, 0, -1]) linear_extrude(sp_hub_len + 2) key_2d(0.3);
     }
 }
 
@@ -48,20 +53,25 @@ module sprocket() {
 
 function inv_deg(a) = tan(a) * 180 / PI - a;
 
-// ha and hf are the tooth height above and below the pitch circle, in modules
-function gear_tooth(T, m, pa, bl, ha = 1, hf = 1.25) =
+// ha and hf are the tooth height above and below the pitch circle, in modules.
+// pa is the pressure angle of the flank on the anticlockwise side of the tooth
+// and pa2 of the other one (the same unless given).
+function gear_flank(T, m, pa, bl, ha, hf, n = 10) =
     let (r = m * T / 2, rb = r * cos(pa), ra = r + ha * m, rf = r - hf * m,
          g = 90 / T + inv_deg(pa) - bl / (2 * r) * 180 / PI,
-         r0 = max(rb, rf), n = 10,
-         up = [for (i = [0:n]) let (R = r0 + (ra - r0) * i / n, th = g - inv_deg(acos(rb / R))) R * [cos(th), sin(th)]],
-         dn = [for (i = [n:-1:0]) let (R = r0 + (ra - r0) * i / n, th = -(g - inv_deg(acos(rb / R)))) R * [cos(th), sin(th)]])
-    concat([(rf - 0.2) * [cos(g), sin(g)]], up, dn, [(rf - 0.2) * [cos(-g), sin(-g)]]);
+         r0 = max(rb, rf))
+    concat([[rf - 0.2, g]], [for (i = [0:n]) let (R = r0 + (ra - r0) * i / n) [R, g - inv_deg(acos(rb / R))]]);
+function gear_tooth(T, m, pa, bl, ha = 1, hf = 1.25, pa2 = undef) =
+    let (up = gear_flank(T, m, pa, bl, ha, hf),
+         dn = gear_flank(T, m, is_undef(pa2) ? pa : pa2, bl, ha, hf))
+    concat([for (q = up) q[0] * [cos(q[1]), sin(q[1])]],
+           [for (i = [len(dn) - 1:-1:0]) dn[i][0] * [cos(-dn[i][1]), sin(-dn[i][1])]]);
 
 // A tooth is centred on +X at rotation 0.
-module gear_2d(T, m, pa = 20, bl = 0.15, ha = 1, hf = 1.25) {
+module gear_2d(T, m, pa = 20, bl = 0.15, ha = 1, hf = 1.25, pa2 = undef) {
     rf = m * T / 2 - hf * m;
     circle(r = rf);
-    for (i = [0:T - 1]) rotate(i * 360 / T) polygon(gear_tooth(T, m, pa, bl, ha, hf));
+    for (i = [0:T - 1]) rotate(i * 360 / T) polygon(gear_tooth(T, m, pa, bl, ha, hf, pa2));
 }
 
 module hex_2d(af) { circle(d = af / cos(30), $fn = 6); }
@@ -76,13 +86,13 @@ module motor_bore_2d() {
 }
 
 // Sync gear with its shaft, printed gear down.
-//   gear -> thrust shoulder -> journal (drive-side plate) -> D key (sprocket) -> end journal (plain plate)
+//   gear -> thrust shoulder -> journal (drive-side plate and its boss) -> D key (sprocket) -> end journal (plain plate)
 // key_rot turns the key relative to the gear teeth.
 module gear_shaft(key_rot = 0) {
     z1 = gear_w;
     z2 = z1 + gear_gap;
-    z3 = z2 + plate_t;
-    z4 = z3 + cavity - 0.3;                     // 0.3 end float so the shaft cannot bind between the plates
+    z3 = z2 + plate_t + sp_boss_h;              // the journal runs on through the sprocket boss
+    z4 = z2 + plate_t + cavity - 0.3;           // 0.3 end float so the shaft cannot bind between the plates
     z5 = z4 + plate_t - 1;
     difference() {
         union() {
@@ -117,13 +127,19 @@ module pinion() {
 // A single start worm on the motor shaft turns a helical wheel that plugs into
 // sync gear A.  In the plane through the worm's axis the pair is a rack and a
 // spur gear, so the wheel uses the same involute as the other gears; its teeth
-// are twisted by the worm's lead angle.  The steep pressure angle and short
-// teeth are there so the worm prints standing on end.
+// are twisted by the worm's lead angle.
+//
+// The worm prints standing on its far end, so one side of the thread always
+// faces the bed.  The thread is a buttress: that side leans at 45 degrees,
+// which prints without support, and the side that faces up is steep.  The load
+// on the column pushes the worm towards its far end, so it is the steep,
+// cleanly printed side that carries it.
 worm_drive = drive == "worm";
 wm        = gear_m;                         // module
-w_pa      = 30;                             // pressure angle
-w_ha      = 0.9;                            // tooth height above the pitch line, in modules
-w_hf      = 1.1;                            // and below it
+w_pa      = 20;                             // pressure angle of the side that carries the load
+w_pa_bed  = 45;                             // and of the side that faces the bed
+w_ha      = 0.8;                            // tooth height above the pitch line, in modules
+w_hf      = 1.0;                            // and below it
 w_bl      = 0.2;                            // backlash taken off the worm's thread
 wp        = PI * wm;                        // axial pitch, which is also the lead
 worm_root = motor_shaft_d + 5.2;            // leaves 2.6 mm of plastic round the motor shaft
@@ -136,10 +152,13 @@ worm_a    = (worm_d + wheel_d) / 2 + 0.1;   // centre distance
 wheel_w   = max(gear_w, round(0.7 * worm_d));
 wheel_tw  = wheel_w * tan(worm_gam) / (wheel_d / 2) * 180 / PI;   // twist of the wheel's teeth over its width, degrees
 
-// Cross section of the worm, square to its axis.  The thread is centred on +X.
+// Cross section of the worm, square to its axis.  The thread is centred on +X
+// at the pitch line.  Going round by th is the same as going wp * th / 360
+// down the axis, towards the bed.
 function worm_r(th) =
+    let (e = wp * th / 360, half = (wp / 2 - w_bl) / 2)
     min(worm_od / 2, max(worm_root / 2,
-        worm_d / 2 + ((wp / 2 - w_bl) / 2 - wp * abs(th) / 360) / tan(w_pa)));
+        worm_d / 2 + min((half - e) / tan(w_pa_bed), (half + e) / tan(w_pa))));
 module worm_2d() { polygon([for (th = [-180:3:177]) worm_r(th) * [cos(th), sin(th)]]); }
 
 // Angle of the key relative to the gear teeth so that both shafts can use the

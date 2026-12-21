@@ -41,18 +41,25 @@ to the page is a link to your design.
    and use View > Animate (FPS 20, Steps 100) to run it.
 3. Change sizes. The console prints travel, the bill of materials and any
    warnings. Presets are in the Customizer's drop-down.
-4. Check that nothing collides, then export:
+4. Check that nothing collides and that every plate prints without support,
+   then export:
 
 ```bash
 python3 tools/check_fit.py
 ```
 
 ```bash
+python3 tools/check_print.py
+```
+
+```bash
 tools/export_stl.sh
 ```
 
-Both take the same `-D name=value` overrides, or `-p zipchain.json -P "Tall 1 m"`.
-The check sweeps the column through one pitch of travel and takes several minutes.
+All three take the same `-D name=value` overrides, or `-p zipchain.json -P "Tall 1 m"`.
+The fit check sweeps the column through one pitch of travel and takes several
+minutes. The print check slices each plate into layers and looks for plastic
+with nothing under it; it needs `numpy`.
 
 ## The top plate
 
@@ -78,16 +85,20 @@ size as the two gears that keep the sprockets in step, and the worm is as
 thick as the motor shaft needs. The worm pushes onto the motor's D shaft and
 runs under a helical wheel, whose shaft passes through the cover and plugs
 into one of the gears with a hexagonal stub. The load pushes the worm away
-from the motor onto a flange that runs against the end of the case, so the
-motor's bearings carry no thrust. The teeth are short with a 30 degree
-pressure angle so the worm prints standing on end.
+from the motor. Its far end stands in a pocket in the end of the case and
+pushes on the bottom of it, so the motor's bearings carry no thrust.
+
+The worm prints standing on that far end, so one side of its thread always
+faces the bed. The thread is a buttress: the side that faces the bed leans at
+45 degrees, which prints without support, and the side that faces up is steep.
+The steep side is the one the load bears on, and it is the cleanly printed one.
 
 ## The enclosure
 
 With `enclosure` ticked the model adds a plain box over the housing, the
 gearbox and both coils. The column comes up through a slot in the roof, and
 the cap plugs that slot when the column is down. At the default sizes the box
-is about 549 x 115 x 208 mm.
+is about 549 x 118 x 208 mm.
 
 Every panel is a flat rectangle. The model splits each one into tiles that fit
 `bed_x` x `bed_y`, or you can cut the panels from sheet: set `enc_wall` to the
@@ -98,7 +109,7 @@ clear of it, which leaves a gap for the motor cable and for air.
 
 The box has to clear the coils, so the column's lowest position is higher and
 you lose about two links of travel. It is also the largest print in the
-project (about 920 g at the default sizes). The report gives the figures for
+project (about 930 g at the default sizes). The report gives the figures for
 your design. The enclosure needs coiled storage.
 
 ## Where the stored chain goes
@@ -124,9 +135,9 @@ side plates with dovetails and bolt together through half-height spacers.
 | `plate_links_A` / `plate_links_B` | 30 links each | as exported, hook layer down |
 | `plate_cap` | 1 | as exported |
 | `plate_top` | 1 | as exported: top face down, boss up |
-| `plate_sprocket` | 2 | as exported |
+| `plate_sprocket` | 2 | as exported: toothed disc down, hub up |
 | `plate_gear` | 2 | gear down, shaft up |
-| `plate_worm` | 1 | standing on its motor end, thin layers, with a brim |
+| `plate_worm` | 1 | as exported: standing on its plain end, bore up, with a brim |
 | `plate_worm_wheel` | 1 | wheel down, shaft up |
 | `plate_gearbox` | 1 | as exported, open side up |
 | `plate_side_drive`, `plate_side_plain`, `plate_cover` | 1 each | outer face down |
@@ -140,7 +151,23 @@ side plates with dovetails and bolt together through half-height spacers.
 | `plate_rail` (straight storage only) | 4 per side | as exported, a U channel |
 
 Link B is the mirror image of link A. One dimple on the face marks an A link,
-two mark a B link. Nothing needs supports.
+two mark a B link.
+
+Nothing needs supports, so turn them off in the slicer. Every STL is already
+the right way up. `tools/check_print.py` slices each plate and confirms it:
+no overhang steeper than 45 degrees, and no bridge longer than 8 mm (the
+longest are the blind sockets under the gears). Three things in the shapes
+are there only for that:
+
+- **Links.** The knuckle at a link's upper pin stands on the bed, as tall as
+  the two lower layers together. The lower pin has one cheek, in the top
+  layer, and its underside slopes at 45 degrees so that it can reach out over
+  the next link's knuckle. That is why the top layer is thick (`t_roof`). The
+  ceilings of the sockets slope the same way.
+- **Sprockets.** The toothed disc lies on the bed. The spacer that would have
+  been under it is a boss on the drive side plate instead.
+- **Holes that lie on their sides** (the screw holes in the feet, the holes in
+  the ends of the gearbox, the cross pin in the top plate) are teardrops.
 
 Hardware: 3 mm pins (dowel pins or cut rod) at the length the console prints,
 M4 bolts and nuts, a NEMA 17 stepper with a 5 mm D shaft, four M3 x 8 screws
@@ -149,7 +176,8 @@ unit and the enclosure's feet to a board.
 
 ## Putting it together
 
-1. Pin each chain: every pin presses into a fork and turns in the tongue.
+1. Pin each chain. Lay a link's cheek over the knuckle of the link below it
+   and press a pin through: it turns in the cheek and grips in the knuckle.
    Pin the top link of each chain into the cap.
 2. Build the gearbox on the cover. Push the worm onto the motor shaft and feed
    it through the large hole in the end of the case until its tip sits in the
@@ -165,7 +193,8 @@ unit and the enclosure's feet to a board.
    hole cannot point straight at the other gear, set the second gear so that
    its hole is the mirror image of the first.
 4. Lower the drive side plate over the gear shafts. Slide a sprocket onto each
-   D key (they only fit one way).
+   D key, toothed disc first so that it rests on the plate's boss, hub
+   uppermost. (It only goes onto the key one way round.)
 5. Press a magazine plate into the dovetails at each end of the drive side
    plate, groove up. On the left end (chain A, seen from the plain side) that
    is a `plate_magazine`; on the other end a `plate_magazine_mirror`.
@@ -198,6 +227,10 @@ and push the pinion onto its shaft. Both gears then sit on round stubs.
   the motor off. The pinion drive will not. Neither has end stops, so set
   travel limits in whatever drives the stepper.
 - A printed worm wears. Grease it, and keep the load light.
+- Each link hangs on the next by one cheek and one pin, held on by the pin's
+  press fit in the knuckle. If a pin pushes in too easily, lower `pin_grip`
+  or add a drop of glue in the knuckle. The console warns if `t_roof` leaves
+  the cheek too thin.
 - `fit`, `pin_free` and `pin_grip` depend on your printer. Print two A links
   and two B links first, pin them, and check they zip and bend freely before
   printing the rest. Every bit of play in the joints shows up as lean at the
@@ -213,6 +246,8 @@ and push the pinion onto its shaft. Both gears then sit on round stubs.
 | `lib/` | links, sprockets and gears, chain path, housing, worm gearbox, magazine, cap and top plate, enclosure, assembly |
 | `zipchain.json` | Customizer presets |
 | `tools/check_fit.py` | collision sweep (Python standard library + `openscad`) |
+| `tools/check_print.py` | slices each plate and reports anything that would need support (Python with `numpy` + `openscad`) |
+| `tools/test_check_print.py` | tests for the print check, on shapes with known answers |
 | `tools/export_stl.sh` | exports every printable part to `stl/` |
 | `index.html`, `web/` | the browser designer served by GitHub Pages |
 | `web/vendor/openscad/` | the official OpenSCAD WebAssembly build (GPL, see its README) |

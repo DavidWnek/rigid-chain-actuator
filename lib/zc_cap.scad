@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 //  Cap: ties the top link of each chain together and carries the top plate.
 //
-//  The cap body is the lower end of a link from each chain (fork, stop face,
+//  The cap body is the lower end of a link from each chain (cheek, stop face,
 //  and the socket for the last finger) fused into one block, so the top of
 //  the column locks exactly as every joint below it does.  It prints flat,
 //  hook layer down, like a link.  The top plate prints face down and pins onto
@@ -17,14 +17,11 @@ tenon_pin = 8;                   // cross pin height above the body
 module link_lower(h) {
     difference() {
         intersection() {
-            union() {
-                linear_extrude(a_cen0) hook_layer_2d();
-                translate([0, 0, a_cen0]) linear_extrude(t_center) center_2d();
-                translate([0, 0, a_cen1]) linear_extrude(W - a_cen1) cheek_2d(r_e + fit + 0.1);
-            }
+            link_layers(finger = false);
             translate([-r_e - 1, -r_e - 1, -1]) cube([xf + r_e + 1, r_e + 1 + h, W + 2]);
         }
-        translate([0, 0, a_hook1]) cylinder(r = r_slot, h = t_center + 2 * layer_gap);
+        translate([0, 0, -1]) cylinder(r = r_slot, h = a_roof0 + 1);
+        // the cap does not turn on its pins, so it grips them as the knuckles do
         translate([0, 0, -1]) cylinder(d = pin_d + pin_grip, h = W + 2);
     }
 }
@@ -66,7 +63,7 @@ module top_plate() {
         // mortise for the cap's tenon
         translate([-tenon_w / 2 - 0.2, -W / 2 - 0.2, zt - tenon_h - 0.6]) cube([tenon_w + 0.4, W + 0.4, tenon_h + 2]);
         // cross pin, gripped by the boss
-        translate([0, -top_d, zt - tenon_pin]) rotate([-90, 0, 0]) cylinder(d = pin_d + pin_grip, h = 2 * top_d);
+        translate([0, -top_d, zt - tenon_pin]) hole_up(pin_d + pin_grip, 2 * top_d);
         // four mounting holes
         for (a = [45:90:315]) rotate(a) translate([top_bc, 0, -1]) cylinder(d = top_hole_d, h = top_t + 2);
     }
