@@ -68,10 +68,10 @@ pin_stick = 3; // [2:0.25:8]
 knuckle_r = 4.5; // [3:0.25:8]
 // Thickness of the layer that carries the hook (prints on the bed)
 t_hook = 4.5; // [3:0.25:8]
-// Thickness of the centre layer (tongue, and the layer the sprocket drives)
+// Thickness of the centre layer (the body, and the layer the sprocket drives)
 t_center = 8; // [4:0.5:14]
-// Thickness of the plain outer layer
-t_roof = 6; // [3:0.25:12]
+// Thickness of the plain outer layer. Its cheek is cut back underneath at 45 degrees so that it prints without support, so it has to be thick.
+t_roof = 9; // [5:0.25:16]
 
 /* [Hook] */
 // Radial thickness of the hooked finger
@@ -120,11 +120,11 @@ bed_y = 200; // [100:10:400]
 /* [Fits - tune to your printer] */
 // Sliding clearance between moving printed faces
 fit = 0.2; // [0.05:0.01:0.5]
-// Extra on the hole that the pin turns in
+// Extra on the hole that the pin turns in (the cheek)
 pin_free = 0.35; // [0.1:0.01:0.8]
-// Extra on the hole that grips the pin (make negative for a tighter press)
+// Extra on the hole that grips the pin (the knuckle; make negative for a tighter press)
 pin_grip = 0.05; // [-0.2:0.01:0.3]
-// Side clearance between tongue and fork
+// Clearance along the pin between one link's knuckle and the next link's cheek
 layer_gap = 0.25; // [0.1:0.01:0.6]
 // Clearance of the sprocket seat around the knuckle (absorbs the polygon effect)
 seat_clear = 0.4; // [0.2:0.05:1]

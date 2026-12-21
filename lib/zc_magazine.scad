@@ -123,8 +123,7 @@ module mag_plate() {
         translate([0, 0, plate_t - groove_d]) linear_extrude(groove_d + hb + 1) mag_groove_2d();
         for (b = mag_bolts) translate([b[0], b[1], -1]) cylinder(d = bolt_d + 0.4, h = plate_t + hb + 2);
         // screw-down holes through the foot, for fixing the magazine to the board
-        for (x = mag_screw_x) translate([x, plate_z0 - 1, plate_t + hb / 2])
-            rotate([-90, 0, 0]) cylinder(d = 4.5, h = base_t + 2);
+        for (x = mag_screw_x) translate([x, plate_z0 - 1, plate_t + hb / 2]) hole_up(4.5, base_t + 2);
     }
 }
 

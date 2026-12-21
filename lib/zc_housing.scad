@@ -71,20 +71,25 @@ module bolt_holes(h, cover_only = false) {
         translate([b[0], b[1], -1]) cylinder(d = bolt_d + 0.4, h = h + 2);
 }
 
-// Drive-side plate: grooves, the spacer blocks, big shaft bores.
+// A hole along the plate's own y (up, in the machine) through something that
+// is printed lying flat: a teardrop, so that it needs no support.
+module hole_up(d, h) { rotate([-90, 0, 0]) linear_extrude(h) teardrop_2d(d, 180); }
+
+// Drive-side plate: grooves, the spacer blocks, big shaft bores, and a boss
+// round each bore that the sprocket's disc runs against.
 module plate_drive() {
     difference() {
         union() {
             linear_extrude(plate_t) plate_outline_2d();
             translate([0, 0, plate_t - eps]) linear_extrude(cavity + eps) spacers_2d();
+            for (sx = [-1, 1]) translate([sx * CA[0], 0, plate_t - eps]) cylinder(r = hub_r, h = sp_boss_h + eps);
         }
         translate([0, 0, plate_t - groove_d]) linear_extrude(groove_d + eps) grooves_2d();
-        for (sx = [-1, 1]) translate([sx * CA[0], 0, -1]) cylinder(d = shaft_d + 0.35, h = plate_t + 2);
+        for (sx = [-1, 1]) translate([sx * CA[0], 0, -1]) cylinder(d = shaft_d + 0.35, h = plate_t + sp_boss_h + 2);
         if (!worm_drive) translate([motor_pos[0], motor_pos[1], -1]) cylinder(d = motor_shaft_d + 3, h = plate_t + 2);
         bolt_holes(plate_t + cavity);
         // screw-down holes through the floor, for fixing the unit to a board
-        for (sx = [-1, 1]) translate([sx * plate_x / 2, plate_z0 - 1, plate_t + cavity / 2])
-            rotate([-90, 0, 0]) cylinder(d = 4.5, h = base_t + 2);
+        for (sx = [-1, 1]) translate([sx * plate_x / 2, plate_z0 - 1, plate_t + cavity / 2]) hole_up(4.5, base_t + 2);
     }
 }
 
@@ -101,8 +106,14 @@ module plate_plain() {
 // Cover: stands off the drive-side plate on bosses, carries the motor on its
 // outside, and has a stub for the outer end of each gear.
 module nema17_holes() {
-    translate([0, 0, -1]) cylinder(d = motor_shaft_d + 2.5, h = plate_t + 2);   // shaft
+    shaft = motor_shaft_d + 2.5;
+    translate([0, 0, -1]) cylinder(d = shaft, h = plate_t + 2);                 // shaft
     translate([0, 0, -eps]) cylinder(d = 22.5, h = 2.6);                        // pilot boss recess (outside)
+    // The recess is on the bed face, so its ceiling closes in at 45 degrees
+    // rather than lying flat across it.  The opening this leaves on the gear
+    // side is smaller than the pinion, which still runs against the cover.
+    top = max(shaft, 22.5 - 2 * (plate_t - 2.6));
+    translate([0, 0, 2.6 - 2 * eps]) cylinder(d1 = 22.5, d2 = top, h = (22.5 - top) / 2 + 4 * eps);
     for (sx = [-1, 1], sy = [-1, 1]) translate([sx * 15.5, sy * 15.5, 0]) {
         translate([0, 0, -1]) cylinder(d = 3.4, h = plate_t + 2);
         translate([0, 0, plate_t - 3.2]) cylinder(d = 6.4, h = 4);              // screw heads sink in flush

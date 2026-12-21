@@ -4,13 +4,20 @@
 //  One link is three fused layers along the pin axis:
 //    hook layer   - carries the hooked finger, the socket for the opposite
 //                   chain's finger, and a notch where that finger passes
-//    centre layer - the tongue knuckle (upper pin) that the sprocket drives
-//    roof layer   - plain; closes the socket from above so the two chains
-//                   cannot slide sideways off each other
-//  The lower pin end is a fork (hook + roof layers) that takes the next
-//  link's tongue.  Flat faces in front of the pins stop the chain bending
-//  toward the opposite chain; it is free to bend the other way, round the
-//  sprocket.
+//    centre layer - the body that the sprocket's teeth run past
+//    roof layer   - plain, and thick; its lower end is the cheek that reaches
+//                   over the next link's knuckle
+//  The upper pin end is a knuckle the full height of the hook and centre
+//  layers.  The sprocket drives it, and it grips the pin.  The lower pin end is
+//  a single cheek in the roof layer, which turns on the next link's pin.  Flat
+//  faces in front of the pins stop the chain bending toward the opposite
+//  chain; it is free to bend the other way, round the sprocket.
+//
+//  The link prints flat, hook layer down, with no support.  For that every
+//  layer has to rest on the one below or lean out from it at no more than 45
+//  degrees.  So the knuckle stands on the bed rather than hanging at mid
+//  height, and the underside of the roof and of the centre layer are cut back
+//  at 45 degrees wherever there is nothing beneath them (see "corbel").
 //
 //  Chain B uses the mirror image of this link.
 // ---------------------------------------------------------------------------
@@ -70,8 +77,9 @@ module cheek_raw_2d() {
     circle(r = r_e);
 }
 
-// Outline of the hook and roof layers.  r_cut is the bite taken round the
-// upper pin so the next link's fork can turn there.
+// Outline of the roof layer, with its cheek round the lower pin.  r_cut is the
+// bite taken round the upper pin so the next link's cheek can turn there.  The
+// hook layer uses the same outline turned end for end.
 module cheek_2d(r_cut) {
     bend_max = 360 / N + 4;
     steps = 6;
@@ -101,32 +109,99 @@ module center_2d() {
                 translate([0, P - 2 * r_b]) square([xf, 2 * r_b]);
             }
         }
-        circle(r = r_slot);                            // next link's tongue knuckle
+        circle(r = r_slot);                            // next link's knuckle
         offset(delta = 0.5) tooth_in_link_2d();        // sprocket tooth
     }
 }
 
+// Outline of the hook layer: the cheek outline turned end for end, so the
+// knuckle (upper pin) stands on the bed and the bite is round the lower pin,
+// where the next link's knuckle turns.
 module hook_layer_2d() {
     difference() {
-        cheek_2d(r_e + fit + 0.1);
+        translate([0, P]) mirror([0, 1]) cheek_2d(r_e + fit + 0.1);
         mate_sweep_2d();
+    }
+}
+
+// Everything that can be printed on top of a flat shape without support: the
+// shape itself, spreading outwards at 45 degrees as it rises.  A layer that is
+// cut to this has a sloping underside wherever it overhangs the one below.
+// corbel() takes any shape and is slow; corbel_convex() is quick.
+module corbel(h) {
+    minkowski() {
+        linear_extrude(eps) children();
+        cylinder(r1 = eps, r2 = h, h = h, $fn = 16);
+    }
+}
+module corbel_convex(h) {
+    hull() {
+        linear_extrude(eps) children();
+        translate([0, 0, h]) linear_extrude(eps) offset(r = h, $fn = 32) children();
+    }
+}
+
+// The cut under the centre layer follows the sockets, takes several seconds
+// and cannot be seen from outside, so only the print plates get it.  Parts
+// drawn in place keep the full layer, which is the same shape with nothing cut
+// off: whatever clears it also clears the printed link.
+function is_plate(p) = len(p) > 6 && [for (i = [0:5]) p[i]] == ["p", "l", "a", "t", "e", "_"];
+link_exact = is_plate(part);
+
+roof_h    = W - a_cen1;                       // roof layer, with the gap below it
+// what the centre layer stands on
+module center_seat_2d() { intersection() { hook_layer_2d(); offset(delta = 1) center_2d(); } }
+// What the roof stands on: the body of the centre layer, as rectangles that
+// keep clear of the slot for the next link's knuckle.
+roof_y0   = x_cb < r_slot ? sqrt(r_slot * r_slot - x_cb * x_cb) : 0;
+module roof_seat_2d(i) {
+    if (i == 0) translate([x_cb, roof_y0]) square([xf - x_cb, P - roof_y0]);
+    else if (roof_y0 > 0) translate([r_slot, 0]) square([xf - r_slot, roof_y0]);
+}
+
+// The cheek hangs out over the next link's knuckle from the body in front of
+// it, so it is a wedge: thinnest behind the pin.  pin_reach is how far the pin
+// is from the nearest thing the cheek can stand on, which is how much of the
+// roof's thickness is lost at the pin.
+pin_reach = max(x_cb, r_slot);
+cheek_t   = roof_h - pin_reach;               // what is left of the cheek at the pin
+// The knuckle carries a cone that fills the space under the wedge, whichever
+// way the links are turned.  It lengthens the grip on the pin and takes up the
+// play between one link and the next along the pin.
+cone_r    = pin_reach - layer_gap;            // radius at which the cone would come down to the knuckle's face
+cone_top  = pin_d / 2 + 1.2;
+
+// The three layers and the finger, without holes.
+module link_layers(finger = true) {
+    linear_extrude(a_cen0) hook_layer_2d();
+    if (finger) linear_extrude(t_hook - 0.05) finger_2d();
+    translate([0, 0, a_cen0]) intersection() {
+        linear_extrude(t_center) center_2d();
+        if (link_exact) corbel(t_center) center_seat_2d();
+    }
+    translate([0, P, a_cen1 - eps]) intersection() {
+        cylinder(r1 = cone_r, r2 = cone_top, h = max(eps, cone_r - cone_top));
+        cylinder(r = r_b, h = roof_h);
+    }
+    translate([0, 0, a_cen1]) intersection() {
+        linear_extrude(roof_h) intersection() {
+            cheek_2d(r_e + fit + 0.1);
+            // stop short of the feather edge where the wedge runs out
+            offset(r = roof_h - 0.8) for (i = [0, 1]) roof_seat_2d(i);
+        }
+        for (i = [0, 1]) corbel_convex(roof_h) roof_seat_2d(i);
     }
 }
 
 // The link, hook layer on the bed (a = 0), lower pin on the origin.
 module link(kind = "A") {
     difference() {
-        union() {
-            linear_extrude(a_cen0) hook_layer_2d();
-            linear_extrude(t_hook - 0.05) finger_2d();
-            translate([0, 0, a_cen0]) linear_extrude(t_center) center_2d();
-            translate([0, 0, a_cen1]) linear_extrude(W - a_cen1) cheek_2d(r_e + fit + 0.1);
-        }
-        // fork slot
-        translate([0, 0, a_hook1]) cylinder(r = r_slot, h = t_center + 2 * layer_gap);
-        // pin holes: grips in the fork, turns in the tongue
-        translate([0, 0, -1]) cylinder(d = pin_d + pin_grip, h = W + 2);
-        translate([0, P, -1]) cylinder(d = pin_d + pin_free, h = W + 2);
+        link_layers();
+        // room for the next link's knuckle, from the bed up to the cheek
+        translate([0, 0, -1]) cylinder(r = r_slot, h = a_roof0 + 1);
+        // pin holes: grips in the knuckle, turns in the cheek
+        translate([0, P, -1]) cylinder(d = pin_d + pin_grip, h = W + 2);
+        translate([0, 0, -1]) cylinder(d = pin_d + pin_free, h = W + 2);
         // id dimples on the roof face: one for A, two for B
         for (i = [0:(kind == "A" ? 0 : 1)])
             translate([xf - 3, P / 2 - 2 + 4 * i, W - 0.5]) cylinder(d = 2, h = 1);
