@@ -113,7 +113,8 @@ function makeKinematics(dims, path) {
     cax, mx, mz, coil, rails, globeD, capH, floorZ, magW, magH,
     worm, wormT, wormPhase, wormY, wormZ,
     enc, encSide, encEnd, encJoins, encCorners, encFeet, roofPlain, roofPlainN,
-    coilX, coilZ, coilR] = dims;
+    coilX, coilZ, coilR, encXO, encYB, encYF, encTop,
+    rollerD = 0, rollerW = 0, rollerY = 0, sideTiles = 1, coverTiles = 1, magTiles = 1] = dims;
 
   // pin path of chain A: straight up the column for s >= 0, a table below that
   const pathA = (s) => {
@@ -149,6 +150,7 @@ function makeKinematics(dims, path) {
   return {
     P, w, W, pinD, pinLen, links, extMin, extMax, Rp, N, coil: coil > 0, rails, globeD, capH, floorZ, magW, magH, cax, mx, mz,
     worm: worm > 0, wormY, wormZ, coilX, coilZ, coilR,
+    rollerD, rollerW, rollerY, sideTiles, coverTiles, magTiles,
     enc: enc > 0, encSide, encEnd, encJoins, encCorners, encFeet, roofPlain, roofPlainN, roofSlots: [],
     pose(e) {
       const ssA = chainS(e), ssB = chainS(e + P / 2);
@@ -177,12 +179,12 @@ const COLORS = {
   linkA: rgb('#e8b23a'), linkB: rgb('#3aa0c8'), pin: rgb('#c9ccd1'), cap: rgb('#8a63b8'),
   sprocket: rgb('#8a8f98'), gear: rgb('#5b8c5a'), pinion: rgb('#d9534f'), plate: rgb('#d8d4cc'),
   store: rgb('#b9b4aa'), motor: rgb('#3d4046'), globe: rgb('#ffffff'), board: rgb('#6b5a48'),
-  wheel: rgb('#c9a227'), gearbox: rgb('#9aa7b4'), enc: rgb('#39424f'),
+  wheel: rgb('#c9a227'), gearbox: rgb('#9aa7b4'), enc: rgb('#39424f'), bearing: rgb('#7d8794'),
 };
 
 // ---- the page ----------------------------------------------------------------
 
-const PART_NAMES = ['link', 'cap', 'sprocket', 'gear', 'pinion', 'worm', 'wheel', 'gearbox', 'drive', 'plain', 'cover', 'motor',
+const PART_NAMES = ['link', 'cap', 'sprocket', 'gear', 'pinion', 'worm', 'wheel', 'gearbox', 'drive', 'plain', 'cover', 'motor', 'hardware',
   'store_front', 'store_back', 'enc_near', 'enc_rest'];
 // which of them a design has
 const hasPart = (k, n) =>
@@ -192,7 +194,7 @@ const hasPart = (k, n) =>
   : n === 'worm' || n === 'wheel' || n === 'gearbox' ? k.worm
   : n === 'enc_near' || n === 'enc_rest' ? k.enc
   : true;
-const VIEW_ONLY = new Set(['part', 'extend', 'animate', 'cutaway', 'show_globe', 'enc_tile']);
+const VIEW_ONLY = new Set(['part', 'extend', 'animate', 'cutaway', 'show_globe', 'enc_tile', 'tile']);
 
 const state = {
   groups: [], params: new Map(), values: {},
@@ -477,6 +479,15 @@ function drawScene() {
   const pinScale = M.S(k.pinD, k.pinLen, k.pinD);
   for (const p of pose.pinsA) add('pin', M.mul(M.T(p[0], 0, p[1]), pinScale), COLORS.pin);
   for (const p of pose.pinsB) add('pin', M.mul(M.T(-p[0], 0, p[1]), pinScale), COLORS.pin);
+  if (k.rollerD > 0) {
+    // the bearings on the pin ends, which roll in the plates' tracks
+    const rollerScale = M.S(k.rollerD, k.rollerW, k.rollerD);
+    for (const [pins, sx] of [[pose.pinsA, 1], [pose.pinsB, -1]]) {
+      for (const p of pins) {
+        for (const y of [-k.rollerY, k.rollerY]) add('pin', M.mul(M.T(sx * p[0], y, p[1]), rollerScale), COLORS.bearing);
+      }
+    }
+  }
 
   add('cap', M.T(0, 0, e), COLORS.cap);
   add('sprocket', spin(k.cax, 0, pose.rotA), COLORS.sprocket);
@@ -494,6 +505,7 @@ function drawScene() {
 
   add('drive', I, COLORS.plate);
   add('motor', I, COLORS.motor);
+  add('hardware', I, COLORS.bearing);
   add('store_front', I, COLORS.store);
   add('cover', I, COLORS.plate, state.cutaway ? 0.22 : 1);
   if (!state.cutaway) {
@@ -547,14 +559,23 @@ function fileList(k) {
   const list = [
     ['links_A', `A links, a bed full (${k.links} needed)`], ['links_B', `B links, a bed full (${k.links} needed)`],
     ['link_A', 'one A link'], ['link_B', 'one B link'],
-    ['sprocket', 'sprocket × 2'], ['gear', 'gear and shaft × 2'],
+    ['sprocket', 'sprocket × 2'], ['gear', 'gear and shaft × 2'], ['spacers', 'axle spacers and the worm\'s washer, one set'],
   ];
   if (k.worm) list.push(['worm', 'worm (print standing up)'], ['worm_wheel', 'worm wheel'], ['gearbox', 'gearbox case']);
   else list.push(['pinion', 'motor pinion']);
-  list.push(['side_drive', 'drive side plate'], ['side_plain', 'plain side plate'], ['cover', 'gear cover'],
-    ['cap', 'cap'], ['top', 'top plate']);
-  if (k.coil) list.push(['magazine', 'magazine plate × 2'], ['magazine_mirror', 'magazine plate, mirrored × 2']);
-  else if (k.rails > 0) list.push(['rail', `tail rail × ${2 * k.rails}`]);
+  // a plate that is bigger than the bed comes as numbered tiles
+  const tiles = (part, text, n) => {
+    if (n <= 1) { list.push([part, text]); return; }
+    for (let t = 0; t < n; t++) list.push([part, `${text}, tile ${t + 1} of ${n}`, `${part}_tile_${t}`, ['-D', `tile=${t}`]]);
+  };
+  tiles('side_drive', 'drive side plate', k.sideTiles);
+  tiles('side_plain', 'plain side plate', k.sideTiles);
+  tiles('cover', 'gear cover', k.coverTiles);
+  list.push(['cap', 'cap'], ['top', 'top plate']);
+  if (k.coil) {
+    tiles('magazine', 'magazine plate × 2', k.magTiles);
+    tiles('magazine_mirror', 'magazine plate, mirrored × 2', k.magTiles);
+  } else if (k.rails > 0) list.push(['rail', `tail rail × ${2 * k.rails}`]);
   if (k.enc) {
     list.push(['enc_side', `enclosure, front and back tile × ${k.encSide}`], ['enc_end', `enclosure, end tile × ${k.encEnd}`]);
     if (k.roofPlainN > 0) list.push(['enc_roof', `enclosure, roof tile × ${k.roofPlainN}`, 'enc_roof', ['-D', `enc_tile=${k.roofPlain}`]]);
