@@ -114,7 +114,8 @@ function makeKinematics(dims, path) {
     worm, wormT, wormPhase, wormY, wormZ,
     enc, encSide, encEnd, encJoins, encCorners, encFeet, roofPlain, roofPlainN,
     coilX, coilZ, coilR, encXO, encYB, encYF, encTop,
-    rollerD = 0, rollerW = 0, rollerY = 0, sideTiles = 1, coverTiles = 1, magTiles = 1] = dims;
+    rollerD = 0, rollerW = 0, rollerY = 0, sideTiles = 1, coverTiles = 1, magTiles = 1,
+    catchOn = 0, catchX = 0, catchZ = 0, catchPhase = 0, catchRatio = 1] = dims;
 
   // pin path of chain A: straight up the column for s >= 0, a table below that
   const pathA = (s) => {
@@ -151,6 +152,7 @@ function makeKinematics(dims, path) {
     P, w, W, pinD, pinLen, links, extMin, extMax, Rp, N, coil: coil > 0, rails, globeD, capH, floorZ, magW, magH, cax, mx, mz,
     worm: worm > 0, wormY, wormZ, coilX, coilZ, coilR,
     rollerD, rollerW, rollerY, sideTiles, coverTiles, magTiles,
+    catchOn: catchOn > 0, catchX, catchZ,
     enc: enc > 0, encSide, encEnd, encJoins, encCorners, encFeet, roofPlain, roofPlainN, roofSlots: [],
     pose(e) {
       const ssA = chainS(e), ssB = chainS(e + P / 2);
@@ -160,7 +162,8 @@ function makeKinematics(dims, path) {
       const tauB = 180 + 180 / gearT - tauA;
       const tauP = motorAng + 180 + 180 / pinionT - ((tauA - motorAng) * gearT) / pinionT;
       const tauW = wormT * tauA + wormPhase;                 // the worm turns once per wheel tooth
-      return { pinsA, pinsB, rotA, rotB: tauB + keyRot, tauA, tauB, tauP, tauW };
+      const tauC = catchPhase - tauB * catchRatio;           // the overspeed catch's pinion, on gear B
+      return { pinsA, pinsB, rotA, rotB: tauB + keyRot, tauA, tauB, tauP, tauW, tauC };
     },
   };
 }
@@ -185,6 +188,7 @@ const COLORS = {
 // ---- the page ----------------------------------------------------------------
 
 const PART_NAMES = ['link', 'cap', 'sprocket', 'gear', 'pinion', 'worm', 'wheel', 'gearbox', 'drive', 'plain', 'cover', 'motor', 'hardware',
+  'catch', 'catch_case',
   'store_front', 'store_back', 'enc_near', 'enc_rest'];
 // which of them a design has
 const hasPart = (k, n) =>
@@ -193,6 +197,7 @@ const hasPart = (k, n) =>
   : n === 'pinion' ? !k.worm
   : n === 'worm' || n === 'wheel' || n === 'gearbox' ? k.worm
   : n === 'enc_near' || n === 'enc_rest' ? k.enc
+  : n === 'catch' || n === 'catch_case' ? k.catchOn
   : true;
 const VIEW_ONLY = new Set(['part', 'extend', 'animate', 'cutaway', 'show_globe', 'enc_tile', 'tile']);
 
@@ -506,6 +511,10 @@ function drawScene() {
   add('drive', I, COLORS.plate);
   add('motor', I, COLORS.motor);
   add('hardware', I, COLORS.bearing);
+  if (k.catchOn) {
+    add('catch', spin(k.catchX, k.catchZ, pose.tauC), COLORS.wheel);
+    add('catch_case', I, COLORS.gearbox, state.cutaway ? 0.3 : 1);
+  }
   add('store_front', I, COLORS.store);
   add('cover', I, COLORS.plate, state.cutaway ? 0.22 : 1);
   if (!state.cutaway) {
@@ -563,6 +572,7 @@ function fileList(k) {
   ];
   if (k.worm) list.push(['worm', 'worm (print standing up)'], ['worm_wheel', 'worm wheel'], ['gearbox', 'gearbox case']);
   else list.push(['pinion', 'motor pinion']);
+  if (k.catchOn) list.push(['catch', 'overspeed catch: rotor and two pawls'], ['catch_case', 'overspeed catch: cup']);
   // a plate that is bigger than the bed comes as numbered tiles
   const tiles = (part, text, n) => {
     if (n <= 1) { list.push([part, text]); return; }
