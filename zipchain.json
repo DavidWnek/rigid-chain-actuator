@@ -51,6 +51,22 @@
             "globe_d": "150",
             "drive": "pinion",
             "enclosure": "false"
+        },
+        "A1 bed, four links a plate (3x)": {
+            "size": "3",
+            "links_per_chain": "20",
+            "pitch": "25",
+            "chain_gap": "26",
+            "sprocket_teeth": "6",
+            "pin_bearing": "608",
+            "motor": "NEMA23",
+            "motor_shaft_d": "6.35",
+            "motor_shaft_flat": "5.85",
+            "bolt_d": "6",
+            "globe_d": "400",
+            "enclosure": "false",
+            "bed_x": "256",
+            "bed_y": "256"
         }
     }
 }

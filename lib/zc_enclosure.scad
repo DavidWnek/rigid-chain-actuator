@@ -23,10 +23,10 @@ enc_slot_c = 2.5;                   // air round the column where it comes throu
 
 // inside faces of the box
 enc_x    = (enc_on ? max(-mag_left, -mag_xmin) : plate_x) + enc_clear;
-// near side: 4 for the nuts on the plain plate, and far enough out that the
+// near side: room for the nuts on the plain plate, and far enough out that the
 // corner clips along the roof clear the slot
-enc_y0   = -max(Yo + 4 + enc_clear, pin_len / 2 + enc_slot_c + enc_sd + 2 * enc_cw + enc_play + 4);
-enc_y1   = (worm_drive ? gb_front : Yc + motor_len + 10) + enc_clear;     // 10 for the motor's plug
+enc_y0   = -max(Yo + axle_stick + enc_clear, pin_len / 2 + enc_slot_c + enc_sd + 2 * enc_cw + enc_play + 4);
+enc_y1   = (worm_drive ? gb_front + axle_stick : Yc + motor_len + 10) + enc_clear;     // the axle's nut, or 10 for the motor's plug
 enc_z0   = plate_z0;
 enc_z1   = (enc_on ? max(mag_top, mag_ztop, plate_z1) : plate_z1) + enc_clear;
 enc_top  = enc_z1 + enc_t;                                                // top of the roof
@@ -57,7 +57,7 @@ enc_tr = enc_tile(enc_LX, enc_LY, enc_gr);
 function enc_tile_at(t, i, j) = [i * (t[0] + enc_jw), j * (t[1] + enc_jw)];
 
 // the slot, in the roof panel's own coordinates [x0, y0, x1, y1]
-enc_slot = let (hx = w / 2 + r_e + enc_slot_c, hy = pin_len / 2 + enc_slot_c, ox = enc_LX / 2, oy = -(enc_YB + enc_set))
+enc_slot = let (hx = w / 2 + max(r_e, roller_od / 2) + enc_slot_c, hy = pin_len / 2 + enc_slot_c, ox = enc_LX / 2, oy = -(enc_YB + enc_set))
     [ox - hx, oy - hy, ox + hx, oy + hy];
 function enc_hits_slot(x0, y0, x1, y1) = x0 < enc_slot[2] && x1 > enc_slot[0] && y0 < enc_slot[3] && y1 > enc_slot[1];
 function enc_roof_slotted(i, j) = let (o = enc_tile_at(enc_tr, i, j))

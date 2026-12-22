@@ -38,7 +38,7 @@ module gears(e) {
 }
 module cap_placed(e) {
     place_link([-w / 2, e], [-w / 2, e + P]) cap_body();
-    color("#c8c8c8") translate([0, W / 2, e + cap_top + tenon_pin]) rotate([90, 0, 0]) pin();
+    color("#c8c8c8") translate([0, W / 2, e + cap_top + tenon_pin]) rotate([90, 0, 0]) pin(false);
 }
 module top_placed(e) {
     translate([0, 0, e + cap_top + top_h]) rotate([180, 0, 0]) top_plate();
@@ -67,6 +67,7 @@ module assembly(e) {
     color("#d8d4cc", cutaway ? 0.25 : 1) place_cover() plate_cover();
     if (worm_drive) color("#9aa7b4", cutaway ? 0.35 : 1) place_gearbox() gearbox();
     motor_placed();
+    hardware();
     if (enc_on) {
         color("#2f3640") enc_rest();
         if (!cutaway) color("#2f3640") enc_near();
@@ -81,7 +82,7 @@ module zip_detail(e) {
 
 // ---- fit check -------------------------------------------------------------
 // Volume shared by parts that must never touch.  A clean design renders nothing.
-check_what = "all";     // all | ab | aa | sprocket | cap | housing | coil | worm | enclosure
+check_what = "all";     // all | ab | aa | sprocket | cap | housing | bearings | coil | worm | enclosure
 module housing_solid() { place_drive_plate() plate_drive(); place_plain_plate() plate_plain(); place_cover() plate_cover(); }
 module gearbox_solid() { place_gearbox() gearbox(); motor_placed(false); }
 module check_fit(e) {
@@ -112,6 +113,15 @@ module check_fit(e) {
         intersection() { gears(e); union() { place_drive_plate() plate_drive(); place_cover() plate_cover(); place_plain_plate() plate_plain(); } }
         intersection() { gears(e); sprockets(e); }
     }
+    // axles, bearings and spacer tubes against every printed part they pass through or sit in
+    if (check_what == "all" || check_what == "bearings")
+        intersection() {
+            hardware();
+            union() {
+                housing_solid(); sprockets(e); gear_placed(1, tau_A(e)); gear_placed(-1, tau_B(e));
+                if (worm_drive) { wheel_placed(tau_A(e)); worm_placed(tau_W(e)); place_gearbox() gearbox(); }
+            }
+        }
     // the stored chain: against its magazine, and turn against turn
     if ((check_what == "all" || check_what == "coil") && coil) {
         ss = chain_s(e, n);
@@ -185,6 +195,7 @@ module web_part(name) {
     else if (name == "plain") place_plain_plate() plate_plain();
     else if (name == "cover") place_cover() plate_cover();
     else if (name == "motor") motor_placed();
+    else if (name == "hardware") hardware();
     else if (name == "store_front") {
         if (coil) for (sx = [-1, 1]) mag_placed(true, sx);
         else for (i = [0:1:rails_per_side - 1]) for (sx = [-1, 1])
@@ -209,7 +220,9 @@ module web_meta() {
                           len(enc_join_lens), len(enc_corner_lens), enc_n_foot, len(enc_roof_plain) > 0 ? enc_roof_plain[0] : -1, len(enc_roof_plain),
                           // 38: things to look at: the coil's centre, and the box
                           coil ? mag_C[0] : 0, coil ? mag_C[1] : 0, coil ? mag_rout + Ro : 0,
-                          enc_on ? enc_XO : 0, enc_on ? enc_YB : 0, enc_on ? enc_YF : 0, enc_on ? enc_top : 0]));
+                          enc_on ? enc_XO : 0, enc_on ? enc_YB : 0, enc_on ? enc_YF : 0, enc_on ? enc_top : 0,
+                          // 45: the pin bearings (diameter, width, distance from the middle), then how many tiles the big plates are cut into
+                          roller_od, roller_w, W / 2 + side_clear + roller_w / 2, side_tiles, cover_tiles, mag_tiles]));
     echo(str("ZC|slots|", enc_on ? enc_roof_slots : []));
     echo(str("ZC|path|", [for (s = [0:-1:s_lo]) path_A(s)]));
 }
@@ -229,13 +242,14 @@ module zc_main() {
     else if (part == "plate_worm") worm();
     else if (part == "plate_worm_wheel") worm_wheel();
     else if (part == "plate_gearbox") gearbox();
-    else if (part == "plate_side_drive") plate_drive();
-    else if (part == "plate_side_plain") plate_plain();
-    else if (part == "plate_cover") plate_cover();
+    else if (part == "plate_spacers") spacers_plate();
+    else if (part == "plate_side_drive") tiled(hs_xs, hs_zs, plateT + cavity) plate_drive();
+    else if (part == "plate_side_plain") tiled(hs_xs, hs_zs, plateT + ring_h) plate_plain();
+    else if (part == "plate_cover") tiled(hs_xs, hs_cover_zs, plateT + cover_off) plate_cover();
     else if (part == "plate_cap") cap_body();
     else if (part == "plate_top") top_plate();
-    else if (part == "plate_magazine") mag_plate();
-    else if (part == "plate_magazine_mirror") mirror([1, 0, 0]) mag_plate();
+    else if (part == "plate_magazine") tiled(mag_xs, mag_zs, plateT + cavity) mag_plate();
+    else if (part == "plate_magazine_mirror") mirror([1, 0, 0]) tiled(mag_xs, mag_zs, plateT + cavity) mag_plate();
     else if (part == "plate_rail") rail();
     else if (part == "plate_enc_side") enc_flat(enc_ts);
     else if (part == "plate_enc_end") enc_flat(enc_te);

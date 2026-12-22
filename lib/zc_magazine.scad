@@ -36,11 +36,6 @@ function mag_env(a) = max(mag_rin, mag_r(mag_first_t(a))) + Ro;
 mag_post_a = [45, 135];
 function mag_post_pos(a) = mag_C + (mag_env(a) + 2 * k + mag_post_d / 2) * [cos(a), sin(a)];
 
-// through bolts [X, Z]
-mag_bolts = concat(
-    [mag_C],
-    [for (a = mag_post_a) mag_post_pos(a)],
-    [[mag_xl + 8 * k, plate_z0 + base_t / 2], [mag_x0 - 8 * k, plate_z0 + base_t / 2]]);
 mag_screw_x = [lerp(mag_xl, mag_x0, 0.3), lerp(mag_xl, mag_x0, 0.7)];
 
 module dovetail_2d(z, c = 0) {
@@ -80,7 +75,7 @@ module mag_groove_2d() {
 
 // the half-height spacers that hold the two plates apart
 module mag_blocks_2d() {
-    translate(mag_C) circle(d = mag_post_d + 4 * k);
+    translate(mag_C) circle(r = mag_split ? mag_hub_r : mag_post_d / 2 + 2 * k);
     for (a = mag_post_a) translate(mag_post_pos(a)) circle(d = mag_post_d);
     translate([mag_xl, plate_z0]) square([mag_x0 - mag_xl, base_t]);
 }
@@ -112,12 +107,25 @@ module mag_plate_2d() {
     translate([mag_x0 - mag_ear_w, plate_z0]) square([mag_ear_w, dt_z[1] + dt_head / 2 + 4 * k - plate_z0]);
     for (z = dt_z) dovetail_2d(z, fit);
 }
+// A plate that is cut into tiles gets a solid band along each seam, because
+// the open frame would otherwise leave the keys nothing to hold on to.
+module mag_seam_bands_2d() {
+    bw = sk_d + 4 * ks;
+    intersection() {
+        hull() mag_plate_2d();
+        translate([mag_xmin - 1, plate_z0 - 1]) square([mag_x0 - mag_xmin + 1, mag_ztop - plate_z0 + 2]);   // not into the housing
+        union() {
+            for (i = [1:1:len(mag_xs) - 2]) translate([mag_xs[i] - bw, plate_z0 - 1]) square([2 * bw, mag_ztop - plate_z0 + 2]);
+            for (j = [1:1:len(mag_zs) - 2]) translate([mag_xmin - 1, mag_zs[j] - bw]) square([mag_x0 - mag_xmin + 2, 2 * bw]);
+        }
+    }
+}
 
 module mag_plate() {
     hb = cavity / 2;
     difference() {
         union() {
-            linear_extrude(plateT) mag_plate_2d();
+            linear_extrude(plateT) { mag_plate_2d(); if (mag_split) mag_seam_bands_2d(); }
             translate([0, 0, plateT - eps]) linear_extrude(hb + eps) mag_blocks_2d();
         }
         translate([0, 0, plateT - groove_d]) linear_extrude(groove_d + hb + 1) mag_groove_2d();
@@ -143,6 +151,25 @@ mag_xmin  = min([for (p = mag_pts) p[0]]);        // furthest the plate itself r
 mag_ztop  = max([for (p = mag_pts) p[1]]);
 mag_left  = min([for (a = [0:5:355]) mag_C[0] + mag_env(a) * cos(a)]);   // furthest the coiled chain reaches in X
 mag_top   = max([for (a = [0:5:355]) mag_C[1] + mag_env(a) * sin(a)]);
+
+// ---- a plate too big for the bed ------------------------------------------------
+// Once it is cut, four bolts round the hub take the place of the one in its
+// centre, so that tiles which meet there each get one.  The seams keep off
+// every bolt, the dovetails to the housing, and the mouth of the track.
+mag_keep   = bolt_d / 2 + sk_keep;
+mag_hub_bc = 0.6 * mag_hub_r;                // the four hub bolts' circle
+mag_hub4   = [for (a = [45:90:315]) mag_C + mag_hub_bc * [cos(a), sin(a)]];
+mag_fixed  = concat([for (a = mag_post_a) mag_post_pos(a)],
+                    [[mag_xl + 8 * k, plate_z0 + base_t / 2], [mag_x0 - 8 * k, plate_z0 + base_t / 2]]);
+mag_xs     = cuts(mag_xmin, mag_x0 + dt_depth, seams(mag_xmin, mag_x0 + dt_depth, tile_lim_x,
+                  concat([for (b = concat(mag_hub4, mag_fixed)) [b[0], mag_keep]], [for (x = mag_screw_x) [x, 2.25 + sk_keep]])));
+mag_zs     = cuts(plate_z0, mag_ztop, seams(plate_z0, mag_ztop, tile_lim_y,
+                  concat([for (b = concat(mag_hub4, mag_fixed)) [b[1], mag_keep]], [for (z = dt_z) [z, dt_head / 2 + sk_keep]],
+                         [[-Rp, groove_w / 2 + sk_keep]])));
+mag_tiles  = coil ? tile_count(mag_xs, mag_zs) : 1;
+mag_split  = mag_tiles > 1;
+// through bolts [X, Z]
+mag_bolts  = concat(mag_split ? mag_hub4 : [mag_C], mag_fixed);
 
 // does the globe, fully down, touch a coil?
 function globe_gap() = let (g = [0, ext_min + cap_top + top_h + globe_d / 2])

@@ -22,8 +22,17 @@ fin_rise = hook_rise * k;
 gearW    = gear_w * k;
 plateT   = plate_t * k;
 tailL    = tail_len * k;
-pinD     = pin_d;
-stick    = pin_stick * k;
+// Bearings on the pin ends, which roll in the tracks where a bare pin would
+// slide: [bore, outside, width].  They fix the pin's diameter.
+function roller_spec(n0) = let (n = str(n0)) n == "MR63" ? [3, 6, 2.5] : n == "623" ? [3, 10, 4] : n == "625" ? [5, 16, 5]
+                        : n == "688" ? [8, 16, 5] : n == "608" ? [8, 22, 7] : undef;
+rb        = roller_spec(pin_bearing);
+roller    = !is_undef(rb);
+roller_od = roller ? rb[1] : 0;
+roller_w  = roller ? rb[2] : 0;
+roller_keep = 2;                   // pin left beyond a bearing, for a push-on retaining washer or a drop of threadlocker
+pinD      = roller ? rb[0] : pin_d;
+stick     = roller ? roller_w + roller_keep : pin_stick * k;
 
 P   = pitch * k;
 w   = chain_gap * k;
@@ -75,15 +84,32 @@ pin_PD  = gear_m * pinion_teeth;
 reduction = drive == "worm" ? worm_teeth : gear_T / pinion_teeth;
 travel_per_motor_rev = N * P / reduction;
 
+// Bearings and axles.  Everything on a sprocket's axis turns on 608 "skateboard"
+// bearings (8 x 22 x 7 mm) round a fixed 8 mm steel axle, as a skateboard wheel
+// does: the bearings sit in pockets in the printed parts, and printed tubes on
+// the axle hold their inner rings apart, so the nuts on the axle can be done up
+// tight.  The load goes through steel and the bearings; plastic only has to
+// carry the torque, and it does that at a large radius.
+sb_id     = 8;                                // 608: bore
+sb_od     = 22;                               //      outside
+sb_w      = 7;                                //      width
+sb_pocket = sb_od + bearing_fit;              // pocket a bearing pushes into
+sb_seat   = sb_od - 2.6;                      // hole behind a pocket: the ledge it leaves touches only the outer ring
+axle_d    = sb_id;
+axle_hole = axle_d + 0.3;
+tube_od   = 11;                               // spacer tube: bears on a bearing's inner ring (12 mm) and nothing else
+tube_id   = axle_d + 0.4;
+ring_h    = 1.0;                              // raised ring on a plate that does the same
+bore_d    = tube_od + 1;                      // hole through the printed shafts, clear of the tube
+
 // shafts (printed, one piece with each sync gear)
-key_d     = 11.5 * k;                         // D key diameter
-key_flat  = 1.8 * k;                          // depth of its flat
-shaft_d   = 12.4 * k;                         // journal through the front plate
-shaft_end = 8 * k;                            // journal in the back plate and in the cover
+key_d     = max(11.5 * k, bore_d + 7);        // D key diameter
+key_flat  = min(1.8 * k, key_d / 2 - bore_d / 2 - 1.6);   // depth of its flat
+shaft_d   = key_d + 0.9;                      // round part, through the drive-side plate
 
 // housing
 side_clear = 0.5;                             // link side to plate face
-groove_w   = pinD + 0.5;
+groove_w   = (roller ? roller_od : pinD) + 0.5;
 groove_d   = stick + 0.6;
 finger_reach = Ro;                            // worst case reach of a hook from its own pin line
 guide_h    = guide_pitches * P;               // housing top above the sprocket tangent line
@@ -150,20 +176,29 @@ function r1(v) = round(v * 10) / 10;
 function r2(v) = round(v * 100) / 100;
 function g_of(mm3) = round(mm3 * 1.24 / 1000 / 10) * 10;      // grams of PLA, to the nearest 10
 module zc_report() {
-    m3 = worm_drive ? 8 : 4;
+    n608 = worm_drive ? 6 : 4;
     echo(str("pitch=", P, " check_base=", check_base, " ext_min=", ext_min, " coil=", coil ? 1 : 0, " worm=", worm_drive ? 1 : 0, " enc=", enc_on ? 1 : 0,
-             " roof_tiles=", enc_on ? enc_roof_n : 0, " joins=", enc_on ? len(enc_join_lens) : 0, " "));
+             " roof_tiles=", enc_on ? enc_roof_n : 0, " joins=", enc_on ? len(enc_join_lens) : 0,
+             " side_tiles=", side_tiles, " cover_tiles=", cover_tiles, " mag_tiles=", mag_tiles, " "));
     echo(str("=== ZIP CHAIN ACTUATOR ==="));
     echo(str("travel: ", round(travel), " mm   (column top from ", round(ext_min), " to ", round(ext_max), " mm above the sprocket line)"));
     echo(str("links: ", links_per_chain, " x link A + ", links_per_chain, " x link B (mirror image)"));
     echo(str("pins: ", 2 * links_per_chain + 3, " x ", pinD, " mm dia x ", pin_len, " mm long"));
-    echo(str("bolts: 6 x M", bolt_d, " x ", ceil((3 * plateT + cover_off + W + 2 * side_clear + 4) / 5) * 5, " + ", coil ? 13 : 3, " x M", bolt_d, " x ", ceil((2 * plateT + W + 2 * side_clear + 4) / 5) * 5, ", with nuts.  Motor: 4 x M3 x 8",
-             worm_drive ? ".  Gearbox: 4 x M3 x 12" : ""));
+    if (roller)
+        echo(str("pin bearings: ", 4 * links_per_chain + 4, " x ", pin_bearing, " (", rb[0], " x ", rb[1], " x ", rb[2], " mm), one on each end of every chain pin, held on by a push-on retaining washer or a drop of threadlocker"));
+    echo(str("bolts: 6 x M", bolt_d, " x ", ceil((3 * plateT + cover_off + W + 2 * side_clear + 4) / 5) * 5, " + ", 4 + (coil ? 2 * len(mag_bolts) : 0), " x M", bolt_d, " x ", ceil((2 * plateT + W + 2 * side_clear + 4) / 5) * 5, ", with nuts.  Motor (", motor, "): ",
+             motor_m3 ? str("4 x M3 x ", ceil((worm_drive ? gb_wall : plateT) + 3.5))
+                      : str("4 x M5 x ", ceil(((worm_drive ? gb_wall : plateT) + 12) / 5) * 5, " with nuts"),
+             worm_drive ? str(".  Gearbox: 4 x M3 x ", ceil((plateT + 6) / 2) * 2) : ""));
+    echo(str("bearings: ", n608, " x 608 (8 x 22 x 7 mm skateboard bearing): two on each axle",
+             worm_drive ? ", one in the worm wheel and one under the worm" : ""));
+    echo(str("axles: M8 threaded rod, ", axle_len(1) == axle_len(-1) ? str("2 x ", axle_len(1)) : str("1 x ", axle_len(1), " + 1 x ", axle_len(-1)),
+             " mm, with 4 nuts and washers", worm_drive ? str(".  Worm: 8 mm pin x ", worm_pin_len, " mm") : ""));
     echo(str("column: about ", w + 2 * r_e, " x ", W, " mm in section"));
     echo(str("top plate: ", top_d, " mm across, ", top_t, " mm thick, four ", top_hole_d, " mm holes on a ", r1(2 * top_bc), " mm circle"));
     if (coil) {
         echo(str("storage: coiled, ", round(mag_turn / 36) / 10, " turns each side.  Print 2 x plate_magazine + 2 x plate_magazine_mirror, each ",
-                 ceil(mag_size[0]), " x ", ceil(mag_size[1]), " mm"));
+                 ceil(mag_size[0]), " x ", ceil(mag_size[1]), " mm", mag_split ? str(", cut into ", mag_tiles, " tiles") : ""));
         echo(str("footprint: ", ceil(enc_on ? 2 * enc_XO + 2 * enc_cw : -2 * mag_left), " mm wide; the coils reach ", ceil(mag_top), " mm above the sprocket line"));
     } else {
         echo(str("storage: straight, ", rails_per_side, " rails per side x ", rail_len, " mm (stored chain runs ", round(links_per_chain * P - ext_min - wrap_len), " mm out from each sprocket)"));
@@ -191,15 +226,41 @@ module zc_report() {
     if (hook_swing > tilt_at_entry - 2)
         echo("WARNING: hook is too long for this sprocket. Lower hook_rise or hook_t, or use fewer sprocket teeth.");
     if (plateT < groove_d + 1.5)
-        echo("WARNING: plate_t is too thin for the pin grooves. Raise plate_t or lower pin_stick.");
+        echo(str("WARNING: plate_t is too thin for the pin grooves, which are ", r1(groove_d), " mm deep. Raise plate_t to ", ceil((groove_d + 1.5) / k * 2) / 2,
+                 roller ? " or more, or use a narrower pin_bearing." : " or more, or lower pin_stick."));
+    if (roller && groove_w / 2 > r_e + 0.5)
+        echo("WARNING: the pin bearings are wider than the links' knuckles, so their tracks cut under the guide blocks. Use a smaller pin_bearing, a larger knuckle_r, or a larger size.");
+    if (pinD < 2 * k)
+        echo(str("WARNING: ", pinD, " mm pins are thin for a machine this size. ",
+                 roller ? "Choose a pin_bearing with a larger bore." : str("Set pin_d to about ", ceil(2.7 * k), ", or choose a pin_bearing.")));
+    if (hub_r < sb_pocket / 2 + 2.4)
+        echo("WARNING: the sprocket's hub is too small for its 608 bearing. Use more sprocket_teeth, a longer pitch, or a larger size.");
+    if (gs_zc - sb_w + gear_hub_r - sb_pocket / 2 < 2.5)
+        echo("WARNING: the sync gears are too thin for their bearings. Raise gear_w.");
+    if (worm_drive && worm_a - worm_od / 2 < wheel_hub_r + 0.5)
+        echo("WARNING: the worm wheel is too small to clear the worm with its hub. Use more worm_teeth.");
     if (xf - x_cb < 4)
         echo("WARNING: centre layer is thin. Raise chain_gap.");
     if (cheek_t < 3)
         echo(str("WARNING: the cheek round the lower pin is only ", r1(cheek_t), " mm thick at the pin, because its underside is cut back at 45 degrees to print without support. Raise t_roof to ", ceil(pin_reach + 4 - layer_gap), " or more."));
     if (w - Ro * cos(phi_tip) < r_e * 0.6)
         echo("WARNING: hook reaches the opposite pin. Raise chain_gap or lower hook_rise / hook_t / lip_t.");
-    if (coil && (min(mag_size) > min(bed_x, bed_y) || max(mag_size) > max(bed_x, bed_y)))
-        echo(str("WARNING: a magazine plate (", ceil(mag_size[0]), " x ", ceil(mag_size[1]), " mm) is bigger than the bed (", bed_x, " x ", bed_y, " mm). If your printer is larger, set bed_x and bed_y. Otherwise use fewer links, a longer tail_len, or straight storage."));
+    if (side_tiles > 1 || cover_tiles > 1 || mag_split)
+        echo(str("tiles: bigger than the ", bed_x, " x ", bed_y, " mm bed, so cut into tiles with dovetailed seams.  Print every tile number of each: side plates 0 to ", side_tiles - 1,
+                 " (", len(hs_xs) - 1, " across x ", len(hs_zs) - 1, " up), cover 0 to ", cover_tiles - 1,
+                 coil ? str(", magazine plates 0 to ", mag_tiles - 1, " (", len(mag_xs) - 1, " across x ", len(mag_zs) - 1, " up)") : ""));
+    if (longest(hs_xs) > tile_lim_x || longest(hs_zs) > tile_lim_y || longest(hs_cover_zs) > tile_lim_y)
+        echo("WARNING: a side plate or cover tile is still too big for the bed, because a seam had to move off a shaft or a bolt. Use a larger bed or a smaller size.");
+    if (coil && (longest(mag_xs) > tile_lim_x || longest(mag_zs) > tile_lim_y))
+        echo("WARNING: a magazine tile is still too big for the bed. Use a larger bed, fewer links, or straight storage.");
+    if (mag_split && min(tile_bolts(mag_xs, mag_zs, mag_bolts)) == 0)
+        echo("WARNING: a magazine tile has no bolt of its own and is held only by its dovetails. Use fewer links or a larger bed.");
+    if (min(tile_bolts(hs_xs, hs_zs, bolts)) == 0)
+        echo("WARNING: a side plate tile has no bolt of its own and is held only by its dovetails. Use a larger bed.");
+    for (q = concat([["a sync gear", gear_m * (gear_T + 2)], ["a sprocket", 2 * R_tip], ["the top plate", top_d]],
+                    worm_drive ? [["the worm wheel", wheel_od], ["the gearbox case", 2 * gb_half + 2 * gb_wall + gb_post_d]] : []))
+        if (q[1] > min(bed_x, bed_y))
+            echo(str("WARNING: ", q[0], " is ", ceil(q[1]), " mm across, bigger than the bed, and cannot be cut into tiles. Use a smaller size or a larger bed."));
     if (coil && show_globe && globe_gap() < 3)
         echo("WARNING: the globe touches the coiled chain when the column is down. Raise guide_pitches or use a smaller globe.");
     if (top_bc - top_hole_d / 2 < top_boss_r + 2)

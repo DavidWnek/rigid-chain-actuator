@@ -211,4 +211,10 @@ module link(kind = "A") {
 module link_A() { link("A"); }
 module link_B() { mirror([1, 0, 0]) link("B"); }
 
-module pin() { translate([0, 0, -stick]) cylinder(d = pinD, h = pin_len); }
+// A pin, and the bearings on its ends where the chain has them.  They sit just
+// outside the link, in the plates' tracks.
+module pin(rollers = true) {
+    translate([0, 0, -stick]) cylinder(d = pinD, h = pin_len);
+    if (roller && rollers) for (z = [-side_clear - roller_w, W + side_clear])
+        translate([0, 0, z]) ring_part(pinD, roller_od, roller_w);
+}
