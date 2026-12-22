@@ -53,7 +53,7 @@ function link_pose(s) =
 sweep_steps = 48;
 module mate_sweep_2d() {
     // closing (grow then shrink) smooths the scallops left between samples
-    offset(r = -0.5) offset(r = 0.5)
+    offset(r = -0.5 * k) offset(r = 0.5 * k)
     for (d = [-1.5, -0.5, 0.5, 1.5]) for (k = [0:sweep_steps]) {
         s  = -1.2 * P + 2.9 * P * k / sweep_steps;   // this link's upper pin
         me = link_pose(s);
@@ -87,7 +87,7 @@ module cheek_2d(r_cut) {
         cheek_raw_2d();
         translate([0, P]) circle(r = r_cut);
         // trim the thin horn the bite would leave on the back edge
-        polygon([[-r_e - 1, P + 1], [-r_e - 1, P - r_cut - 2.5], [-r_cut * 0.55, P - r_cut * 0.8], [0, P + 1]]);
+        polygon([[-r_e - 1, P + 1], [-r_e - 1, P - r_cut - 2.5 * k], [-r_cut * 0.55, P - r_cut * 0.8], [0, P + 1]]);
         // room for the next link to bend back round the sprocket
         for (i = [1:steps])
             translate([0, P]) rotate(bend_max * i / steps)
@@ -104,13 +104,13 @@ module center_2d() {
             intersection() {
                 hull() {
                     translate([0, P]) circle(r = r_b);
-                    translate([x_cb, P - r_b]) square([1.5, r_b]);
+                    translate([x_cb, P - r_b]) square([1.5 * k, r_b]);
                 }
                 translate([0, P - 2 * r_b]) square([xf, 2 * r_b]);
             }
         }
         circle(r = r_slot);                            // next link's knuckle
-        offset(delta = 0.5) tooth_in_link_2d();        // sprocket tooth
+        offset(delta = 0.5 * k) tooth_in_link_2d();    // sprocket tooth
     }
 }
 
@@ -150,7 +150,7 @@ link_exact = is_plate(part);
 
 roof_h    = W - a_cen1;                       // roof layer, with the gap below it
 // what the centre layer stands on
-module center_seat_2d() { intersection() { hook_layer_2d(); offset(delta = 1) center_2d(); } }
+module center_seat_2d() { intersection() { hook_layer_2d(); offset(delta = k) center_2d(); } }
 // What the roof stands on: the body of the centre layer, as rectangles that
 // keep clear of the slot for the next link's knuckle.
 roof_y0   = x_cb < r_slot ? sqrt(r_slot * r_slot - x_cb * x_cb) : 0;
@@ -169,15 +169,15 @@ cheek_t   = roof_h - pin_reach;               // what is left of the cheek at th
 // way the links are turned.  It lengthens the grip on the pin and takes up the
 // play between one link and the next along the pin.
 cone_r    = pin_reach - layer_gap;            // radius at which the cone would come down to the knuckle's face
-cone_top  = pin_d / 2 + 1.2;
+cone_top  = pinD / 2 + 1.2 * k;
 
 // The three layers and the finger, without holes.
 module link_layers(finger = true) {
     linear_extrude(a_cen0) hook_layer_2d();
-    if (finger) linear_extrude(t_hook - 0.05) finger_2d();
+    if (finger) linear_extrude(tH - 0.05) finger_2d();
     translate([0, 0, a_cen0]) intersection() {
-        linear_extrude(t_center) center_2d();
-        if (link_exact) corbel(t_center) center_seat_2d();
+        linear_extrude(tC) center_2d();
+        if (link_exact) corbel(tC) center_seat_2d();
     }
     translate([0, P, a_cen1 - eps]) intersection() {
         cylinder(r1 = cone_r, r2 = cone_top, h = max(eps, cone_r - cone_top));
@@ -200,15 +200,15 @@ module link(kind = "A") {
         // room for the next link's knuckle, from the bed up to the cheek
         translate([0, 0, -1]) cylinder(r = r_slot, h = a_roof0 + 1);
         // pin holes: grips in the knuckle, turns in the cheek
-        translate([0, P, -1]) cylinder(d = pin_d + pin_grip, h = W + 2);
-        translate([0, 0, -1]) cylinder(d = pin_d + pin_free, h = W + 2);
+        translate([0, P, -1]) cylinder(d = pinD + pin_grip, h = W + 2);
+        translate([0, 0, -1]) cylinder(d = pinD + pin_free, h = W + 2);
         // id dimples on the roof face: one for A, two for B
         for (i = [0:(kind == "A" ? 0 : 1)])
-            translate([xf - 3, P / 2 - 2 + 4 * i, W - 0.5]) cylinder(d = 2, h = 1);
+            translate([xf - 3 * k, P / 2 + (4 * i - 2) * k, W - 0.5 * k]) cylinder(d = 2 * k, h = k);
     }
 }
 
 module link_A() { link("A"); }
 module link_B() { mirror([1, 0, 0]) link("B"); }
 
-module pin() { translate([0, 0, -pin_stick]) cylinder(d = pin_d, h = pin_len); }
+module pin() { translate([0, 0, -stick]) cylinder(d = pinD, h = pin_len); }

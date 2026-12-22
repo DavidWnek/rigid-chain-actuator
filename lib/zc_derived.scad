@@ -7,75 +7,93 @@
 //  print bed, hook layer first.
 // ---------------------------------------------------------------------------
 
-P   = pitch;
-w   = chain_gap;
+// "size" enlarges the machine.  Every length that shapes a part is multiplied
+// by k.  What you buy or tune stays as it is: pins, bearings, screws, the
+// motor, and the clearances in the Fits section.
+k   = size;
+ks  = sqrt(k);                     // for walls that need not grow as fast as the machine
+
+tH       = t_hook * k;             // the three layers of a link
+tC       = t_center * k;
+tR       = t_roof * k;
+fin_t    = hook_t * k;             // the hooked finger
+lip      = lip_t * k;
+fin_rise = hook_rise * k;
+gearW    = gear_w * k;
+plateT   = plate_t * k;
+tailL    = tail_len * k;
+pinD     = pin_d;
+stick    = pin_stick * k;
+
+P   = pitch * k;
+w   = chain_gap * k;
 xc  = w / 2;                       // mating plane
 face_gap = 0.1;                    // total daylight left between the two chains' front faces
 xf  = xc - face_gap / 2;           // a link's own front face
 
-r_b = knuckle_r;                   // knuckle (sprocket roller) radius
-r_e = knuckle_r;                   // radius of the cheek round the lower pin
+r_b = knuckle_r * k;               // knuckle (sprocket roller) radius
+r_e = knuckle_r * k;               // radius of the cheek round the lower pin
 r_slot = r_b + fit + 0.1;          // cavity the neighbour's knuckle turns in
 
 // layer stack along the pin axis
 a_hook0 = 0;
-a_hook1 = t_hook;
-a_cen0  = t_hook + layer_gap;
-a_cen1  = a_cen0 + t_center;
+a_hook1 = tH;
+a_cen0  = tH + layer_gap;
+a_cen1  = a_cen0 + tC;
 a_roof0 = a_cen1 + layer_gap;
-W       = a_roof0 + t_roof;        // overall link width
+W       = a_roof0 + tR;        // overall link width
 a_mid   = (a_cen0 + a_cen1) / 2;   // plane the sprocket runs in
-pin_len = W + 2 * pin_stick;
+pin_len = W + 2 * stick;
 
 // sprocket
 N   = sprocket_teeth;
 Rp  = P / (2 * sin(180 / N));      // pitch radius
 sag = Rp * (1 - cos(180 / N));     // how far the pitch circle bulges past a link's pin line
-r_seat    = r_b + seat_clear;
-tooth_add = 1.0;                   // tooth tip above the pitch circle
+r_seat    = r_b + seat_clear * k;  // the polygon effect it absorbs grows with the sprocket
+tooth_add = 1.0 * k;               // tooth tip above the pitch circle
 R_tip     = Rp + tooth_add;
-x_cb      = sag + tooth_add + 0.7; // centre layer keeps in front of this so teeth can enter
+x_cb      = sag + tooth_add + 0.7 * k; // centre layer keeps in front of this so teeth can enter
 
 // hooked finger: an arc about the link's own upper pin U, so it swings
 // straight into the opposite chain as the link straightens.
-Ri  = sqrt(pow(xc + lip_t, 2) + pow(P / 2, 2));  // inner (pulling) face
-Ro  = Ri + hook_t;                                // outer (pushing) face
+Ri  = sqrt(pow(xc + lip, 2) + pow(P / 2, 2));  // inner (pulling) face
+Ro  = Ri + fin_t;                                // outer (pushing) face
 Rm  = (Ri + Ro) / 2;
-phi_tip  = asin((-P / 2 + hook_rise) / Rm);       // finger tip, seen from U
-phi_root = -acos(max(0, xf - 3) / Ro);            // buried start of the finger
+phi_tip  = asin((-P / 2 + fin_rise) / Rm);       // finger tip, seen from U
+phi_root = -acos(max(0, xf - 3 * k) / Ro);        // buried start of the finger
 phi_join = asin((-P / 2) / Rm);                   // where it crosses the mate's joint line
-hook_swing = phi_tip - phi_join + asin((hook_t / 2 + 1) / Rm); // link angle at which the tip is clear
+hook_swing = phi_tip - phi_join + asin((fin_t / 2 + k) / Rm); // link angle at which the tip is clear
 
 // a link coming off the sprocket is tilted by 180/N when its upper pin reaches the column
 tilt_at_entry = 180 / N;
 
 // the drive
 CD      = w + 2 * Rp;                         // centre distance of the two sprocket shafts
-gear_T  = max(12, round(CD / gear_module));   // sync gear teeth
+gear_T  = max(12, round(CD / (gear_module * k)));   // sync gear teeth
 gear_m  = CD / gear_T;                        // actual module
 pin_PD  = gear_m * pinion_teeth;
 reduction = drive == "worm" ? worm_teeth : gear_T / pinion_teeth;
 travel_per_motor_rev = N * P / reduction;
 
 // shafts (printed, one piece with each sync gear)
-key_d     = 11.5;                             // D key diameter
-key_flat  = 1.8;                              // depth of its flat
-shaft_d   = 12.4;                             // journal through the front plate
-shaft_end = 8;                                // journal in the back plate and in the cover
+key_d     = 11.5 * k;                         // D key diameter
+key_flat  = 1.8 * k;                          // depth of its flat
+shaft_d   = 12.4 * k;                         // journal through the front plate
+shaft_end = 8 * k;                            // journal in the back plate and in the cover
 
 // housing
 side_clear = 0.5;                             // link side to plate face
-groove_w   = pin_d + 0.5;
-groove_d   = pin_stick + 0.6;
+groove_w   = pinD + 0.5;
+groove_d   = stick + 0.6;
 finger_reach = Ro;                            // worst case reach of a hook from its own pin line
 guide_h    = guide_pitches * P;               // housing top above the sprocket tangent line
-floor_z    = -Rp - finger_reach - 3;          // lowest thing a chain needs
-base_t     = 10;
-plate_x    = w / 2 + 2 * Rp + tail_len;       // half width of the side plates
+floor_z    = -Rp - finger_reach - 3 * k;      // lowest thing a chain needs
+base_t     = 10 * k;
+plate_x    = w / 2 + 2 * Rp + tailL;       // half width of the side plates
 plate_z0   = floor_z - base_t;
 plate_z1   = guide_h;
 gear_gap   = 1.0;                             // air each side of the gears
-cover_off  = gear_w + 2 * gear_gap;           // front plate face to cover face
+cover_off  = gearW + 2 * gear_gap;           // front plate face to cover face
 
 // travel.  ext is the height of chain A's top pin above the sprocket line.
 wrap_len  = Rp * 90 * PI / 180;
@@ -88,11 +106,11 @@ ext_max   = (links_per_chain - 1) * P - wrap_len - 0.5 * P;   // leaves the last
 // fed in from the outside.
 coil       = storage == "coil";
 tail_store = links_per_chain * P - ext_min0 - wrap_len + P;   // chain to put away past each sprocket, one pitch spare
-mag_clear  = 2;                     // air between the coiled chain and the housing
+mag_clear  = 2 * k;                 // air between the coiled chain and the housing
 mag_gap    = 0.3;                   // butt joint between a magazine plate and a side plate
-mag_wall   = 4;                     // plate left each side of the groove
+mag_wall   = 4 * k;                 // plate left each side of the groove
 mag_rin    = 1.2 * Rp;              // tightest turn of the pin path
-mag_pitch  = Ro + r_e + P * P / (8 * (mag_rin + Ro + r_e)) + 1.5;   // radial spacing of the turns
+mag_pitch  = Ro + r_e + P * P / (8 * (mag_rin + Ro + r_e)) + 1.5 * k;   // radial spacing of the turns
 mag_b      = mag_pitch / (2 * PI);  // radius lost per radian of turn
 // The straight run before the spiral has to be long enough for the coil to
 // clear the housing, and the coil gets smaller as the straight run takes more
@@ -103,8 +121,8 @@ function mag_reach_x(ro)  = let (te = (ro - mag_rin) / mag_b * 180 / PI, p0 = -9
     max([for (t = [0:3:te]) (ro - mag_b * t * PI / 180) * cos(p0 - t)]);
 function mag_tail_for(ts, n = 12) = n == 0 ? ts
   : let (ro = mag_rout_for(ts))
-    mag_tail_for(Rp + tail_len + mag_clear + Ro + mag_reach_x(ro) - ro * sin(mag_lead(ro)), n - 1);
-tail_straight = coil ? mag_tail_for(Rp + tail_len) : 1e9;   // sprocket to the start of the spiral
+    mag_tail_for(Rp + tailL + mag_clear + Ro + mag_reach_x(ro) - ro * sin(mag_lead(ro)), n - 1);
+tail_straight = coil ? mag_tail_for(Rp + tailL) : 1e9;   // sprocket to the start of the spiral
 mag_rout  = mag_rout_for(tail_straight);                     // pin path radius where the chain enters
 mag_phi0  = -90 + mag_lead(mag_rout);                        // entry point seen from the coil centre
 mag_turn  = (mag_rout - mag_rin) / mag_b * 180 / PI;         // degrees of spiral
@@ -138,8 +156,8 @@ module zc_report() {
     echo(str("=== ZIP CHAIN ACTUATOR ==="));
     echo(str("travel: ", round(travel), " mm   (column top from ", round(ext_min), " to ", round(ext_max), " mm above the sprocket line)"));
     echo(str("links: ", links_per_chain, " x link A + ", links_per_chain, " x link B (mirror image)"));
-    echo(str("pins: ", 2 * links_per_chain + 3, " x ", pin_d, " mm dia x ", pin_len, " mm long"));
-    echo(str("bolts: 6 x M", bolt_d, " x ", ceil((3 * plate_t + cover_off + W + 2 * side_clear + 4) / 5) * 5, " + ", coil ? 13 : 3, " x M", bolt_d, " x ", ceil((2 * plate_t + W + 2 * side_clear + 4) / 5) * 5, ", with nuts.  Motor: 4 x M3 x 8",
+    echo(str("pins: ", 2 * links_per_chain + 3, " x ", pinD, " mm dia x ", pin_len, " mm long"));
+    echo(str("bolts: 6 x M", bolt_d, " x ", ceil((3 * plateT + cover_off + W + 2 * side_clear + 4) / 5) * 5, " + ", coil ? 13 : 3, " x M", bolt_d, " x ", ceil((2 * plateT + W + 2 * side_clear + 4) / 5) * 5, ", with nuts.  Motor: 4 x M3 x 8",
              worm_drive ? ".  Gearbox: 4 x M3 x 12" : ""));
     echo(str("column: about ", w + 2 * r_e, " x ", W, " mm in section"));
     echo(str("top plate: ", top_d, " mm across, ", top_t, " mm thick, four ", top_hole_d, " mm holes on a ", r1(2 * top_bc), " mm circle"));
@@ -172,7 +190,7 @@ module zc_report() {
         echo("enclosure: left out, it needs coiled storage");
     if (hook_swing > tilt_at_entry - 2)
         echo("WARNING: hook is too long for this sprocket. Lower hook_rise or hook_t, or use fewer sprocket teeth.");
-    if (plate_t < groove_d + 1.5)
+    if (plateT < groove_d + 1.5)
         echo("WARNING: plate_t is too thin for the pin grooves. Raise plate_t or lower pin_stick.");
     if (xf - x_cb < 4)
         echo("WARNING: centre layer is thin. Raise chain_gap.");

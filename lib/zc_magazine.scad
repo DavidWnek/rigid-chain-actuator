@@ -13,34 +13,34 @@
 // ---------------------------------------------------------------------------
 
 mag_ribbon = groove_w + 2 * mag_wall;        // width of plate that carries the groove
-mag_post_d = bolt_d + 8;
-mag_spoke  = 8;
+mag_post_d = bolt_d + 8 * k;
+mag_spoke  = 8 * k;
 mag_hub_r  = max(mag_post_d / 2 + 1,
-                 min(18, sqrt(mag_rin * mag_rin - P * P / 4) - r_e - 1.5));   // clear of the innermost links
+                 min(18 * k, sqrt(mag_rin * mag_rin - P * P / 4) - r_e - 1.5 * k));   // clear of the innermost links
 mag_foot_t = min(45, mag_turn);              // the foot follows the outer turn this far round
 mag_x0     = -plate_x - mag_gap;             // edge that butts against the side plate
 mag_xl     = mag_pt(mag_foot_t)[0];          // left end of the foot
 
 // dovetails that locate a magazine plate on the end of a side plate
-dt_head  = min(13, Ro - 4);
+dt_head  = min(13 * k, Ro - 4 * k);
 dt_root  = dt_head * 0.6;
-dt_depth = 7;
+dt_depth = 7 * k;
 dt_z     = [(floor_z - Rp - groove_w / 2) / 2,           // between the floor and the tail groove
-            -Rp + r_e + 17 + 3 + dt_head / 2];           // above the spacer block
-mag_ear_w = 14;
+            -Rp + r_e + 20 * k + dt_head / 2];           // above the spacer block
+mag_ear_w = 14 * k;
 
 // first time the spiral passes direction a (degrees, seen from the coil centre)
 function mag_first_t(a) = let (t = (mag_phi0 - a) % 360) t < 0 ? t + 360 : t;
 // furthest any part of the chain reaches in direction a
 function mag_env(a) = max(mag_rin, mag_r(mag_first_t(a))) + Ro;
 mag_post_a = [45, 135];
-function mag_post_pos(a) = mag_C + (mag_env(a) + 2 + mag_post_d / 2) * [cos(a), sin(a)];
+function mag_post_pos(a) = mag_C + (mag_env(a) + 2 * k + mag_post_d / 2) * [cos(a), sin(a)];
 
 // through bolts [X, Z]
 mag_bolts = concat(
     [mag_C],
     [for (a = mag_post_a) mag_post_pos(a)],
-    [[mag_xl + 8, plate_z0 + base_t / 2], [mag_x0 - 8, plate_z0 + base_t / 2]]);
+    [[mag_xl + 8 * k, plate_z0 + base_t / 2], [mag_x0 - 8 * k, plate_z0 + base_t / 2]]);
 mag_screw_x = [lerp(mag_xl, mag_x0, 0.3), lerp(mag_xl, mag_x0, 0.7)];
 
 module dovetail_2d(z, c = 0) {
@@ -69,8 +69,8 @@ module mag_band_2d(h, over = 0) {
 module groove_mouth_2d(dir = 1) {
     gw = groove_w;
     x = dir > 0 ? -plate_x : mag_x0;
-    polygon([[x - dir * eps, -Rp - gw / 2 - 0.6], [x + dir * 5, -Rp - gw / 2],
-             [x + dir * 5, -Rp + gw / 2], [x - dir * eps, -Rp + gw / 2 + 0.6]]);
+    polygon([[x - dir * eps, -Rp - gw / 2 - 0.6 * k], [x + dir * 5 * k, -Rp - gw / 2],
+             [x + dir * 5 * k, -Rp + gw / 2], [x - dir * eps, -Rp + gw / 2 + 0.6 * k]]);
 }
 
 module mag_groove_2d() {
@@ -80,7 +80,7 @@ module mag_groove_2d() {
 
 // the half-height spacers that hold the two plates apart
 module mag_blocks_2d() {
-    translate(mag_C) circle(d = mag_post_d + 4);
+    translate(mag_C) circle(d = mag_post_d + 4 * k);
     for (a = mag_post_a) translate(mag_post_pos(a)) circle(d = mag_post_d);
     translate([mag_xl, plate_z0]) square([mag_x0 - mag_xl, base_t]);
 }
@@ -98,18 +98,18 @@ module mag_plate_2d() {
     }
     for (a = mag_post_a) translate(mag_post_pos(a)) circle(d = mag_post_d);
     // foot: a strip that stands on the board, tied up to the track by webs
-    translate([mag_xl, plate_z0]) square([mag_x0 - mag_xl, base_t + 2]);
-    nw = max(1, round((mag_x0 - mag_ear_w - mag_E[0]) / 40));
+    translate([mag_xl, plate_z0]) square([mag_x0 - mag_xl, base_t + 2 * k]);
+    nw = max(1, round((mag_x0 - mag_ear_w - mag_E[0]) / (40 * k)));
     for (i = [0:nw]) {
         x = lerp(mag_E[0], mag_x0 - mag_ear_w, i / nw);
-        hull() { translate([x, plate_z0 + 4]) circle(d = mag_spoke); translate([x, -Rp]) circle(d = mag_spoke); }
+        hull() { translate([x, plate_z0 + 4 * k]) circle(d = mag_spoke); translate([x, -Rp]) circle(d = mag_spoke); }
     }
     for (f = [0.5, 1]) hull() {
-        translate([mag_pt(mag_foot_t * f)[0] + (f == 1 ? mag_spoke / 2 : 0), plate_z0 + 4]) circle(d = mag_spoke);
+        translate([mag_pt(mag_foot_t * f)[0] + (f == 1 ? mag_spoke / 2 : 0), plate_z0 + 4 * k]) circle(d = mag_spoke);
         translate(mag_pt(mag_foot_t * f)) circle(d = mag_spoke);
     }
     // ear that runs up the end of the side plate, with the dovetails
-    translate([mag_x0 - mag_ear_w, plate_z0]) square([mag_ear_w, dt_z[1] + dt_head / 2 + 4 - plate_z0]);
+    translate([mag_x0 - mag_ear_w, plate_z0]) square([mag_ear_w, dt_z[1] + dt_head / 2 + 4 * k - plate_z0]);
     for (z = dt_z) dovetail_2d(z, fit);
 }
 
@@ -117,13 +117,13 @@ module mag_plate() {
     hb = cavity / 2;
     difference() {
         union() {
-            linear_extrude(plate_t) mag_plate_2d();
-            translate([0, 0, plate_t - eps]) linear_extrude(hb + eps) mag_blocks_2d();
+            linear_extrude(plateT) mag_plate_2d();
+            translate([0, 0, plateT - eps]) linear_extrude(hb + eps) mag_blocks_2d();
         }
-        translate([0, 0, plate_t - groove_d]) linear_extrude(groove_d + hb + 1) mag_groove_2d();
-        for (b = mag_bolts) translate([b[0], b[1], -1]) cylinder(d = bolt_d + 0.4, h = plate_t + hb + 2);
+        translate([0, 0, plateT - groove_d]) linear_extrude(groove_d + hb + 1) mag_groove_2d();
+        for (b = mag_bolts) translate([b[0], b[1], -1]) cylinder(d = bolt_d + 0.4, h = plateT + hb + 2);
         // screw-down holes through the foot, for fixing the magazine to the board
-        for (x = mag_screw_x) translate([x, plate_z0 - 1, plate_t + hb / 2]) hole_up(4.5, base_t + 2);
+        for (x = mag_screw_x) translate([x, plate_z0 - 1, plateT + hb / 2]) hole_up(4.5, base_t + 2);
     }
 }
 

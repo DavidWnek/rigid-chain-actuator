@@ -8,29 +8,29 @@
 // ---------------------------------------------------------------------------
 
 Yi = W / 2 + side_clear;          // inner face of a side plate, measured from the chain mid plane
-Yo = Yi + plate_t;                // outer face
+Yo = Yi + plateT;                // outer face
 
 motor_ang = 110;                  // where the pinion sits round sync gear A
 motor_pos = CA + gear_m * (gear_T + pinion_teeth) / 2 * [cos(motor_ang), sin(motor_ang)];
 gear_ro   = gear_m * (gear_T + 2) / 2;
 // the worm gearbox hangs below the gears, so its cover reaches down to the base
-cover_z0  = worm_drive ? max(plate_z0, min(-gear_ro - 9, -worm_a - 21.15 - 5.5 - 4.25 - 2)) : -gear_ro - 9;
-cover_z1  = worm_drive ? plate_z1 : max(plate_z1, motor_pos[1] + 21 + 4);
+cover_z0  = worm_drive ? max(plate_z0, min(-gear_ro - 9 * k, gb_low - 2)) : -gear_ro - 9 * k;
+cover_z1  = worm_drive ? plate_z1 : max(plate_z1, motor_pos[1] + nema / 2 + 4);
 
 blk_x0 = w / 2 + r_e + 0.5;       // column guide blocks start here
-blk_w  = 11;
-blk_z0 = R_tip + 3;
+blk_w  = 11 * k;
+blk_z0 = R_tip + 3 * k;
 
 // through bolts [X, Z, also_in_cover]
 bolts = [
-    [ blk_x0 + blk_w / 2, guide_h - 7, true], [-(blk_x0 + blk_w / 2), guide_h - 7, true],
-    [ plate_x - 7, plate_z1 - 7, true],       [-(plate_x - 7), plate_z1 - 7, true],
-    [ plate_x - 7, -Rp + r_e + 10, true],     [-(plate_x - 7), -Rp + r_e + 10, true],
-    [ plate_x - 8, plate_z0 + base_t / 2, false], [-(plate_x - 8), plate_z0 + base_t / 2, false],
+    [ blk_x0 + blk_w / 2, guide_h - 7 * k, true], [-(blk_x0 + blk_w / 2), guide_h - 7 * k, true],
+    [ plate_x - 7 * k, plate_z1 - 7 * k, true],   [-(plate_x - 7 * k), plate_z1 - 7 * k, true],
+    [ plate_x - 7 * k, -Rp + r_e + 10 * k, true], [-(plate_x - 7 * k), -Rp + r_e + 10 * k, true],
+    [ plate_x - 8 * k, plate_z0 + base_t / 2, false], [-(plate_x - 8 * k), plate_z0 + base_t / 2, false],
     [0, plate_z0 + base_t / 2, false]
 ];
 
-module rounded_rect_2d(x0, y0, x1, y1, r = 4) {
+module rounded_rect_2d(x0, y0, x1, y1, r = 4 * k) {
     offset(r = r) offset(delta = -r) translate([x0, y0]) square([x1 - x0, y1 - y0]);
 }
 module plate_outline_2d() {
@@ -58,8 +58,8 @@ module spacers_2d() {
         union() {
             for (m = [0, 1]) mirror([m, 0]) {
                 translate([blk_x0, blk_z0]) square([blk_w, guide_h - blk_z0 + 1]);        // column guide
-                translate([plate_x - 14, plate_z1 - 14]) square([15, 15]);                // top corner
-                translate([plate_x - 14, -Rp + r_e + 3]) square([15, 14]);                // above the tail
+                translate([plate_x - 14 * k, plate_z1 - 14 * k]) square([15 * k, 15 * k]);    // top corner
+                translate([plate_x - 14 * k, -Rp + r_e + 3 * k]) square([15 * k, 14 * k]);    // above the tail
             }
             translate([-plate_x - 1, plate_z0 - 1]) square([2 * plate_x + 2, base_t + 1]); // floor
         }
@@ -80,26 +80,26 @@ module hole_up(d, h) { rotate([-90, 0, 0]) linear_extrude(h) teardrop_2d(d, 180)
 module plate_drive() {
     difference() {
         union() {
-            linear_extrude(plate_t) plate_outline_2d();
-            translate([0, 0, plate_t - eps]) linear_extrude(cavity + eps) spacers_2d();
-            for (sx = [-1, 1]) translate([sx * CA[0], 0, plate_t - eps]) cylinder(r = hub_r, h = sp_boss_h + eps);
+            linear_extrude(plateT) plate_outline_2d();
+            translate([0, 0, plateT - eps]) linear_extrude(cavity + eps) spacers_2d();
+            for (sx = [-1, 1]) translate([sx * CA[0], 0, plateT - eps]) cylinder(r = hub_r, h = sp_boss_h + eps);
         }
-        translate([0, 0, plate_t - groove_d]) linear_extrude(groove_d + eps) grooves_2d();
-        for (sx = [-1, 1]) translate([sx * CA[0], 0, -1]) cylinder(d = shaft_d + 0.35, h = plate_t + sp_boss_h + 2);
-        if (!worm_drive) translate([motor_pos[0], motor_pos[1], -1]) cylinder(d = motor_shaft_d + 3, h = plate_t + 2);
-        bolt_holes(plate_t + cavity);
+        translate([0, 0, plateT - groove_d]) linear_extrude(groove_d + eps) grooves_2d();
+        for (sx = [-1, 1]) translate([sx * CA[0], 0, -1]) cylinder(d = shaft_d + 0.35, h = plateT + sp_boss_h + 2);
+        if (!worm_drive) translate([motor_pos[0], motor_pos[1], -1]) cylinder(d = motor_shaft_d + 3, h = plateT + 2);
+        bolt_holes(plateT + cavity);
         // screw-down holes through the floor, for fixing the unit to a board
-        for (sx = [-1, 1]) translate([sx * plate_x / 2, plate_z0 - 1, plate_t + cavity / 2]) hole_up(4.5, base_t + 2);
+        for (sx = [-1, 1]) translate([sx * plate_x / 2, plate_z0 - 1, plateT + cavity / 2]) hole_up(4.5, base_t + 2);
     }
 }
 
 // Plain plate: grooves and small shaft bores.  (Symmetric, so no left/right to worry about.)
 module plate_plain() {
     difference() {
-        linear_extrude(plate_t) plate_outline_2d();
-        translate([0, 0, plate_t - groove_d]) linear_extrude(groove_d + eps) grooves_2d();
-        for (sx = [-1, 1]) translate([sx * CA[0], 0, -1]) cylinder(d = shaft_end + 0.35, h = plate_t + 2);
-        bolt_holes(plate_t);
+        linear_extrude(plateT) plate_outline_2d();
+        translate([0, 0, plateT - groove_d]) linear_extrude(groove_d + eps) grooves_2d();
+        for (sx = [-1, 1]) translate([sx * CA[0], 0, -1]) cylinder(d = shaft_end + 0.35, h = plateT + 2);
+        bolt_holes(plateT);
     }
 }
 
@@ -107,36 +107,36 @@ module plate_plain() {
 // outside, and has a stub for the outer end of each gear.
 module nema17_holes() {
     shaft = motor_shaft_d + 2.5;
-    translate([0, 0, -1]) cylinder(d = shaft, h = plate_t + 2);                 // shaft
+    translate([0, 0, -1]) cylinder(d = shaft, h = plateT + 2);                 // shaft
     translate([0, 0, -eps]) cylinder(d = 22.5, h = 2.6);                        // pilot boss recess (outside)
     // The recess is on the bed face, so its ceiling closes in at 45 degrees
     // rather than lying flat across it.  The opening this leaves on the gear
     // side is smaller than the pinion, which still runs against the cover.
-    top = max(shaft, 22.5 - 2 * (plate_t - 2.6));
+    top = max(shaft, 22.5 - 2 * (plateT - 2.6));
     translate([0, 0, 2.6 - 2 * eps]) cylinder(d1 = 22.5, d2 = top, h = (22.5 - top) / 2 + 4 * eps);
     for (sx = [-1, 1], sy = [-1, 1]) translate([sx * 15.5, sy * 15.5, 0]) {
-        translate([0, 0, -1]) cylinder(d = 3.4, h = plate_t + 2);
-        translate([0, 0, plate_t - 3.2]) cylinder(d = 6.4, h = 4);              // screw heads sink in flush
+        translate([0, 0, -1]) cylinder(d = 3.4, h = plateT + 2);
+        translate([0, 0, plateT - 3.2]) cylinder(d = 6.4, h = 4);              // screw heads sink in flush
     }
 }
 module plate_cover() {
     difference() {
         union() {
-            linear_extrude(plate_t) cover_outline_2d();
-            for (b = bolts) if (b[2]) translate([b[0], b[1], plate_t - eps]) cylinder(d = bolt_d + 7, h = cover_off + eps);
-            for (sx = [-1, 1]) translate([sx * CA[0], 0, plate_t - eps]) {
-                cylinder(d = shaft_d + 5, h = gear_gap - 0.3);
-                if (!(worm_drive && sx > 0)) cylinder(d = shaft_end, h = gear_w - 2.5);
+            linear_extrude(plateT) cover_outline_2d();
+            for (b = bolts) if (b[2]) translate([b[0], b[1], plateT - eps]) cylinder(d = bolt_d + 7 * k, h = cover_off + eps);
+            for (sx = [-1, 1]) translate([sx * CA[0], 0, plateT - eps]) {
+                cylinder(d = shaft_d + 5 * k, h = gear_gap - 0.3);
+                if (!(worm_drive && sx > 0)) cylinder(d = shaft_end, h = gearW - 2.5 * k);
             }
         }
-        bolt_holes(plate_t + cover_off, cover_only = true);
+        bolt_holes(plateT + cover_off, cover_only = true);
         if (worm_drive) {
             // the worm wheel's shaft comes through to sync gear A
-            translate([CA[0], 0, -1]) cylinder(d = shaft_d + 0.35, h = plate_t + gear_gap + 2);
+            translate([CA[0], 0, -1]) cylinder(d = shaft_d + 0.35, h = plateT + gear_gap + 2);
             // screws into the gearbox case, heads sunk on the gear side
             for (p = gb_post) translate([p[0], p[1], 0]) {
-                translate([0, 0, -1]) cylinder(d = 3.4, h = plate_t + 2);
-                translate([0, 0, plate_t - 3.2]) cylinder(d = 6.4, h = 4);
+                translate([0, 0, -1]) cylinder(d = 3.4, h = plateT + 2);
+                translate([0, 0, plateT - 3.2]) cylinder(d = 6.4, h = 4);
             }
         } else translate([motor_pos[0], motor_pos[1], 0]) nema17_holes();
     }
@@ -145,7 +145,7 @@ module plate_cover() {
 // One length of track for the stored chain.  Printed as drawn: a U channel,
 // floor down.  The groove roof is sloped so it prints without support.
 // Stands on the same board as the housing and butts against its side.
-rail_top = -Rp + groove_w / 2 + 5;
+rail_top = -Rp + groove_w / 2 + 5 * k;
 module rail() {
     h   = rail_top - plate_z0;                 // wall height
     gz  = -Rp - plate_z0;                      // groove centre height above the board
@@ -166,7 +166,7 @@ module rail() {
 // ---- placement in the assembly ---------------------------------------------
 module place_drive_plate() { translate([0, Yo, 0]) rotate([90, 0, 0]) children(); }
 module place_plain_plate() { translate([0, -Yo, 0]) rotate([0, 0, 180]) rotate([90, 0, 0]) children(); }
-module place_cover()       { translate([0, Yo + cover_off + plate_t, 0]) rotate([90, 0, 0]) children(); }
+module place_cover()       { translate([0, Yo + cover_off + plateT, 0]) rotate([90, 0, 0]) children(); }
 module place_on_shaft(sx)  { translate([sx * CA[0], 0, 0]) rotate([90, 0, 0]) children(); }
 
 // a NEMA 17 body for the picture

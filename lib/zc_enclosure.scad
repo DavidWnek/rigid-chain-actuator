@@ -165,7 +165,8 @@ enc_fy = [for (v = enc_spread(enc_LY, max(1, round(enc_LY / 160)))) enc_YB + enc
 enc_corner_lens = concat([for (k = [1:4], q = enc_cz) q[1]], [for (k = [1:2], q = enc_cx) q[1]], [for (k = [1:2], q = enc_cy) q[1]]);
 enc_join_lens   = concat([for (k = [1:2], q = enc_joins_s) q[3]], [for (k = [1:2], q = enc_joins_e) q[3]], [for (q = enc_joins_r) q[3]]);
 enc_n_foot      = 2 * len(enc_fx) + 2 * len(enc_fy);
-function enc_sum(v, i = 0) = i >= len(v) ? 0 : v[i] + enc_sum(v, i + 1);
+// (as a dot product: adding them up one call at a time runs out of stack in the browser when there are many strips)
+function enc_sum(v) = len(v) == 0 ? 0 : v * [for (x = v) 1];
 enc_volume = enc_t * (2 * enc_LX * enc_LZ + 2 * enc_LY * enc_LZ + enc_LX * enc_LY)
            + enc_corner_area * enc_sum(enc_corner_lens) + enc_join_area * enc_sum(enc_join_lens);   // mm3
 

@@ -8,10 +8,10 @@
 //  the cap's tenon with a spare chain pin.
 // ---------------------------------------------------------------------------
 
-cap_top   = P / 2 + 11;          // top of the body above chain A's top pin
-tenon_w   = 14;
-tenon_h   = 14;
-tenon_pin = 8;                   // cross pin height above the body
+cap_top   = P / 2 + 11 * k;      // top of the body above chain A's top pin
+tenon_w   = 14 * k;
+tenon_h   = 14 * k;
+tenon_pin = 8 * k;               // cross pin height above the body
 
 // lower end of a link, up to height h above its lower pin
 module link_lower(h) {
@@ -22,14 +22,14 @@ module link_lower(h) {
         }
         translate([0, 0, -1]) cylinder(r = r_slot, h = a_roof0 + 1);
         // the cap does not turn on its pins, so it grips them as the knuckles do
-        translate([0, 0, -1]) cylinder(d = pin_d + pin_grip, h = W + 2);
+        translate([0, 0, -1]) cylinder(d = pinD + pin_grip, h = W + 2);
     }
 }
 
 // Cap body in chain A's link frame: chain A's top pin on the origin,
 // chain B's top pin at [w, P/2].
 module cap_body() {
-    bridge_y0 = P / 2 + r_slot + 2;
+    bridge_y0 = P / 2 + r_slot + 2 * k;
     difference() {
         union() {
             link_lower(cap_top);
@@ -37,18 +37,18 @@ module cap_body() {
             translate([-r_e, bridge_y0, 0]) cube([w + 2 * r_e, cap_top - bridge_y0, W]);
             translate([w / 2 - tenon_w / 2, cap_top - eps, 0]) cube([tenon_w, tenon_h, W]);
         }
-        translate([w / 2, cap_top + tenon_pin, -1]) cylinder(d = pin_d + pin_free, h = W + 2);
+        translate([w / 2, cap_top + tenon_pin, -1]) cylinder(d = pinD + pin_free, h = W + 2);
     }
 }
 
 // Round top plate: a disc with four mounting holes, on a boss that sockets
 // over the cap's tenon.  Sized from the column unless top_plate_d is set.
-top_boss_r = sqrt(pow(tenon_w / 2, 2) + pow(W / 2, 2)) + 4;
-top_boss_h = tenon_h + 2;
+top_boss_r = sqrt(pow(tenon_w / 2, 2) + pow(W / 2, 2)) + 4 * k;
+top_boss_h = tenon_h + 2 * k;
 top_d      = top_plate_d > 0 ? top_plate_d : ceil(2.2 * (w + 2 * r_e) / 5) * 5;
 top_t      = max(4, round(top_d / 16));
-top_bc     = top_d / 2 - max(7, 1.6 * top_hole_d);        // radius of the hole circle
-top_fillet = max(0, min(5, top_bc - top_hole_d / 2 - 2 - top_boss_r));
+top_bc     = top_d / 2 - max(7 * k, 1.6 * top_hole_d);    // radius of the hole circle
+top_fillet = max(0, min(5 * k, top_bc - top_hole_d / 2 - 2 - top_boss_r));
 top_h      = top_boss_h + top_t;                          // top of the cap body to the top face of the plate
 
 // Modelled as printed: top face on the bed, boss up.
@@ -61,9 +61,9 @@ module top_plate() {
             cylinder(r = top_boss_r, h = zt);
         }
         // mortise for the cap's tenon
-        translate([-tenon_w / 2 - 0.2, -W / 2 - 0.2, zt - tenon_h - 0.6]) cube([tenon_w + 0.4, W + 0.4, tenon_h + 2]);
+        translate([-tenon_w / 2 - 0.2, -W / 2 - 0.2, zt - tenon_h - 0.6]) cube([tenon_w + 0.4, W + 0.4, tenon_h + 2 * k]);
         // cross pin, gripped by the boss
-        translate([0, -top_d, zt - tenon_pin]) hole_up(pin_d + pin_grip, 2 * top_d);
+        translate([0, -top_d, zt - tenon_pin]) hole_up(pinD + pin_grip, 2 * top_d);
         // four mounting holes
         for (a = [45:90:315]) rotate(a) translate([top_bc, 0, -1]) cylinder(d = top_hole_d, h = top_t + 2);
     }

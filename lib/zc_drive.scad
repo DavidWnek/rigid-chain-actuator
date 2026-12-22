@@ -27,8 +27,8 @@ module sprocket_2d() {
     }
 }
 
-sprocket_t   = t_center - 0.6;                          // disc thickness
-hub_r        = min(Rp * cos(180 / N) - r_e - 1.2, 16);  // clears the chain's side layers
+sprocket_t   = tC - 0.6;                          // disc thickness
+hub_r        = min(Rp * cos(180 / N) - r_e - 1.2 * k, 16 * k);  // clears the chain's side layers
 cavity       = W + 2 * side_clear;                      // between the side plates
 // The disc runs in the chain's centre layer, part way across the cavity.  A
 // hub under it would leave the disc hanging in the air on the print bed, so
@@ -89,28 +89,28 @@ module motor_bore_2d() {
 //   gear -> thrust shoulder -> journal (drive-side plate and its boss) -> D key (sprocket) -> end journal (plain plate)
 // key_rot turns the key relative to the gear teeth.
 module gear_shaft(key_rot = 0) {
-    z1 = gear_w;
+    z1 = gearW;
     z2 = z1 + gear_gap;
-    z3 = z2 + plate_t + sp_boss_h;              // the journal runs on through the sprocket boss
-    z4 = z2 + plate_t + cavity - 0.3;           // 0.3 end float so the shaft cannot bind between the plates
-    z5 = z4 + plate_t - 1;
+    z3 = z2 + plateT + sp_boss_h;              // the journal runs on through the sprocket boss
+    z4 = z2 + plateT + cavity - 0.3;           // 0.3 end float so the shaft cannot bind between the plates
+    z5 = z4 + plateT - k;
     difference() {
         union() {
             linear_extrude(z1) gear_2d(gear_T, gear_m);
-            cylinder(d = shaft_d + 5, h = z2);
+            cylinder(d = shaft_d + 5 * k, h = z2);
             cylinder(d = shaft_d, h = z3);
             rotate(key_rot) linear_extrude(z4) key_2d();
             cylinder(d = shaft_end, h = z5);
         }
         // hexagonal socket: turns on the round stub of the cover, or takes the
         // drive stub of the worm wheel
-        translate([0, 0, -1]) linear_extrude(gear_w - 1) hex_2d(shaft_end + 0.4);
+        translate([0, 0, -1]) linear_extrude(gearW - 2 * k + 1) hex_2d(shaft_end + 0.4);
         // timing mark: build with the two marks pointing at each other
-        rotate(-90 / gear_T) translate([gear_m * gear_T / 2 - 1.25 * gear_m - 3, 0, -1]) cylinder(d = 2, h = z1 + 2);
+        rotate(-90 / gear_T) translate([gear_m * gear_T / 2 - 1.25 * gear_m - 3 * k, 0, -1]) cylinder(d = 2 * k, h = z1 + 2);
         // lightening holes
-        lr = (gear_m * gear_T / 2 - 1.25 * gear_m + (shaft_d + 5) / 2) / 2;
-        ld = gear_m * gear_T / 2 - 1.25 * gear_m - (shaft_d + 5) / 2 - 8;
-        if (ld > 6) for (i = [0:5]) rotate(i * 60 + 30) translate([lr, 0, -1]) cylinder(d = min(ld, lr * 0.8), h = z1 + 2);
+        lr = (gear_m * gear_T / 2 - 1.25 * gear_m + (shaft_d + 5 * k) / 2) / 2;
+        ld = gear_m * gear_T / 2 - 1.25 * gear_m - (shaft_d + 5 * k) / 2 - 8 * k;
+        if (ld > 6 * k) for (i = [0:5]) rotate(i * 60 + 30) translate([lr, 0, -1]) cylinder(d = min(ld, lr * 0.8), h = z1 + 2);
     }
 }
 
@@ -118,8 +118,8 @@ module gear_shaft(key_rot = 0) {
 // drive-side plate and the cover, so it needs no set screw.
 module pinion() {
     difference() {
-        linear_extrude(gear_w) gear_2d(pinion_teeth, gear_m);
-        translate([0, 0, -1]) linear_extrude(gear_w + 2) motor_bore_2d();
+        linear_extrude(gearW) gear_2d(pinion_teeth, gear_m);
+        translate([0, 0, -1]) linear_extrude(gearW + 2) motor_bore_2d();
     }
 }
 
@@ -142,15 +142,26 @@ w_ha      = 0.8;                            // tooth height above the pitch line
 w_hf      = 1.0;                            // and below it
 w_bl      = 0.2;                            // backlash taken off the worm's thread
 wp        = PI * wm;                        // axial pitch, which is also the lead
-worm_root = motor_shaft_d + 5.2;            // leaves 2.6 mm of plastic round the motor shaft
+worm_root = max(motor_shaft_d + 5.2, 10.2 * k);   // at least 2.6 mm of plastic round the motor shaft
 worm_d    = worm_root + 2 * w_hf * wm;      // pitch diameter
 worm_od   = worm_d + 2 * w_ha * wm;
 worm_gam  = atan(wm / worm_d);              // lead angle
 wheel_d   = wm * worm_teeth;
 wheel_od  = wheel_d + 2 * w_ha * wm;
 worm_a    = (worm_d + wheel_d) / 2 + 0.1;   // centre distance
-wheel_w   = max(gear_w, round(0.7 * worm_d));
+wheel_w   = max(gearW, round(0.7 * worm_d));
 wheel_tw  = wheel_w * tan(worm_gam) / (wheel_d / 2) * 180 / PI;   // twist of the wheel's teeth over its width, degrees
+
+// the motor, and the size of the gearbox that hangs on it (the cover has to reach down past it)
+nema        = 42.3;                       // NEMA 17 body, square
+nema_screw  = 15.5;                       // its M3 screws, from the shaft
+motor_len   = 40;                         // body length (picture and enclosure only)
+motor_boss  = 2.5;                        // the pilot boss on the motor's face, plus a little air
+motor_shaft_len = 24;
+gb_wall     = 4 * ks;
+gb_post_d   = 8.5 * ks;
+gb_post_z   = nema / 2 + 0.25 + gb_wall + 1.25 * ks;      // the case's screws, above and below the worm's axis
+gb_low      = -worm_a - gb_post_z - gb_post_d / 2;        // lowest point of the case
 
 // Cross section of the worm, square to its axis.  The thread is centred on +X
 // at the pitch line.  Going round by th is the same as going wp * th / 360

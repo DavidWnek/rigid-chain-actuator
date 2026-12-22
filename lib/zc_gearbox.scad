@@ -12,34 +12,25 @@
 //  z = 0 on the outer face (the bed), rising towards the cover.
 // ---------------------------------------------------------------------------
 
-nema        = 42.3;                       // NEMA 17 body, square
-nema_screw  = 15.5;                       // its M3 screws, from the shaft
-motor_len   = 40;                         // body length (picture and enclosure only)
-motor_boss  = 2.5;                        // the pilot boss on the motor's face, plus a little air
-motor_shaft_len = 24;
-
-Yc       = Yo + cover_off + plate_t;      // outer face of the cover
-gb_wall  = 4;
-gb_t     = 3;                             // floor of the case
+Yc       = Yo + cover_off + plateT;      // outer face of the cover
+gb_t     = 3 * ks;                        // floor of the case
 gb_in    = nema + 0.5;                    // depth inside
 gb_h     = gb_t + gb_in;
 Yw       = Yc + 0.5 + nema / 2;           // plane of the worm's axis
 gb_front = Yc + gb_h;                     // outer face of the case
 gb_zw    = gb_t + nema / 2;               // the worm's axis above the case's outer face
-gb_half  = wheel_od / 2 + 1.5;            // half length of the chamber
+gb_half  = wheel_od / 2 + 1.5 * k;        // half length of the chamber
 gb_xm    = CA[0] + gb_half;               // inner face of the motor wall
 gb_xf    = CA[0] - gb_half;               // inner face of the far wall
 motor_face_x = gb_xm + gb_wall;
-gb_post_d = 8.5;
 // four screws from the cover into the case [X, Z]
 gb_post  = [for (sx = [-1, 1], sz = [-1, 1])
-            [CA[0] + sx * (gb_half + gb_wall + 0.5), -worm_a + sz * (nema / 2 + 5.5)]];
-gb_low   = -worm_a - nema / 2 - 5.5 - gb_post_d / 2;     // lowest point of the case
+            [CA[0] + sx * (gb_half + gb_wall + 0.5), -worm_a + sz * gb_post_z]];
 
 // The worm, along its own axis from the far end.  It is modelled as printed:
 // standing on the flat end that takes the thrust, bore upwards.
 worm_j    = worm_root;                    // journal in the far wall: the root of the thread carried on
-worm_seat = gb_wall - 1.5;                // depth of the pocket it stands in
+worm_seat = gb_wall - 1.5 * ks;           // depth of the pocket it stands in
 worm_zs   = gb_wall - motor_boss + 1;     // neck, through the motor wall
 worm_x0   = motor_face_x - motor_boss - 0.3;    // global X of the worm's motor end, with a little end float
 worm_xt   = gb_xf - worm_seat;            // and of its far end, hard against the bottom of the pocket
@@ -73,7 +64,7 @@ module worm() {
 // Worm wheel, printed outer face down:
 //   wheel -> hub -> journal through the cover -> hexagonal stub into sync gear A
 wheel_hub_l = Yw - wheel_w / 2 - Yc - 0.3;
-wheel_jl    = plate_t + gear_gap;
+wheel_jl    = plateT + gear_gap;
 module worm_wheel() {
     z1 = wheel_w + wheel_hub_l;
     z2 = z1 + 0.3 + wheel_jl;
@@ -82,12 +73,12 @@ module worm_wheel() {
             // each tooth has one flank for each side of the worm's thread
             linear_extrude(height = wheel_w, twist = -wheel_tw, slices = 8, convexity = 6)
                 gear_2d(worm_teeth, wm, w_pa_bed, 0.2, w_ha, w_hf, w_pa);
-            cylinder(d = shaft_d + 5, h = z1);
+            cylinder(d = shaft_d + 5 * k, h = z1);
             cylinder(d = shaft_d, h = z2);
-            linear_extrude(z2 + gear_w - 2.5) hex_2d(shaft_end);
+            linear_extrude(z2 + gearW - 2.5 * k) hex_2d(shaft_end);
         }
         // socket for the stub in the case
-        translate([0, 0, -1]) cylinder(d = shaft_end + 0.4, h = 6);
+        translate([0, 0, -1]) cylinder(d = shaft_end + 0.4, h = 5 * k + 1);
     }
 }
 
@@ -110,8 +101,8 @@ module gearbox() {
             linear_extrude(gb_h) difference() { gb_outline_2d(); gb_inside_2d(); }
             // stub that carries the outer end of the wheel
             translate([CA[0], 0, 0]) {
-                cylinder(d = shaft_d + 5, h = zf - 0.3);
-                cylinder(d = shaft_end, h = zf + 4.5);
+                cylinder(d = shaft_d + 5 * k, h = zf - 0.3);
+                cylinder(d = shaft_end, h = zf + 4.5 * k);
             }
         }
         // Holes through the end walls lie on their sides on the bed, so they are teardrops.

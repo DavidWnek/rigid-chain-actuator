@@ -29,6 +29,10 @@ cutaway = true;
 // Show a globe standing on the top plate
 show_globe = true;
 
+/* [Size] */
+// Scale of the whole machine: 2 makes every part twice as big. Pins, bearings, screws, the motor and the fits stay as you set them, so every other length below is the size it has at scale 1.
+size = 1; // [1:0.05:4]
+
 /* [Travel] */
 // Links in EACH chain. Travel is roughly (links - 6) x pitch.
 links_per_chain = 30; // [8:1:120]
@@ -131,7 +135,7 @@ seat_clear = 0.4; // [0.2:0.05:1]
 
 /* [Hidden] */
 $fa = 4;
-$fs = 0.4;
+$fs = 0.4 * sqrt(size);
 eps = 0.01;
 
 include <lib/zc_derived.scad>

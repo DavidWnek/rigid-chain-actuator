@@ -23,10 +23,10 @@ module sprockets(e) {
     sprocket_placed(-1, tau_B(e) + key_rot());   // B is driven through the gears
 }
 module gear_placed(sx, rot) {
-    translate([sx * CA[0], Yo + gear_gap + gear_w, 0]) rotate([90, 0, 0]) rotate(rot) gear_shaft(key_rot());
+    translate([sx * CA[0], Yo + gear_gap + gearW, 0]) rotate([90, 0, 0]) rotate(rot) gear_shaft(key_rot());
 }
 module pinion_placed(rot) {
-    translate([motor_pos[0], Yo + gear_gap + gear_w, motor_pos[1]]) rotate([90, 0, 0]) rotate(rot) pinion();
+    translate([motor_pos[0], Yo + gear_gap + gearW, motor_pos[1]]) rotate([90, 0, 0]) rotate(rot) pinion();
 }
 module gears(e) {
     gear_placed(1, tau_A(e));
@@ -44,7 +44,7 @@ module top_placed(e) {
     translate([0, 0, e + cap_top + top_h]) rotate([180, 0, 0]) top_plate();
 }
 
-rails_per_side = coil ? 0 : max(0, ceil((links_per_chain * P - ext_min - wrap_len - tail_len) / rail_len));
+rails_per_side = coil ? 0 : max(0, ceil((links_per_chain * P - ext_min - wrap_len - tailL) / rail_len));
 
 module assembly(e) {
     chain_A(e); chain_B(e);
@@ -149,7 +149,7 @@ module check_fit(e) {
 
 // 2D slice through the hook layer (development aid)
 module slice_hook(e) {
-    y = W / 2 - t_hook / 2;
+    y = W / 2 - tH / 2;
     projection(cut = true) translate([0, 0, y]) rotate([-90, 0, 0]) {
         chain_A(e, pins = false); chain_B(e, pins = false);
     }
@@ -198,7 +198,7 @@ module web_meta() {
     // lowest path position any pin can reach, then the pin path from 0 down to it in 1 mm steps
     s_lo = coil ? -wrap_len - tail_straight - (mag_rout * mag_rout - mag_rin * mag_rin) / (2 * mag_b)
                 : ext_min - (links_per_chain + 2) * P;
-    echo(str("ZC|dims|", [P, w, W, pin_d, pin_len, links_per_chain, ext_min, ext_max, Rp, N, wrap_len,
+    echo(str("ZC|dims|", [P, w, W, pinD, pin_len, links_per_chain, ext_min, ext_max, Rp, N, wrap_len,
                           key_rot(), gear_T, pinion_teeth, motor_ang, CA[0], motor_pos[0], motor_pos[1],
                           coil ? 1 : 0, rails_per_side, globe_d, cap_top + top_h, plate_z0,
                           coil ? mag_size[0] : 0, coil ? mag_size[1] : 0,
@@ -218,7 +218,7 @@ module zc_main() {
     zc_report();
     if (part == "assembly") assembly(ext);
     else if (part == "zip_detail") zip_detail(ext);
-    else if (part == "link_pair") { link_A(); translate([w + 14, 0, 0]) link_B(); }
+    else if (part == "link_pair") { link_A(); translate([w + 14 * k, 0, 0]) link_B(); }
     else if (part == "plate_link_A") link_A();
     else if (part == "plate_link_B") link_B();
     else if (part == "plate_links_A") links_plate("A");
