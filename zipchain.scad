@@ -19,7 +19,7 @@
 
 /* [View] */
 // What to show or export
-part = "assembly"; // [assembly, zip_detail, link_pair, check_fit, plate_link_A, plate_link_B, plate_links_A, plate_links_B, plate_sprocket, plate_gear, plate_spacers, plate_pinion, plate_worm, plate_worm_wheel, plate_gearbox, plate_side_drive, plate_side_plain, plate_cover, plate_cap, plate_top, plate_magazine, plate_magazine_mirror, plate_rail, plate_enc_side, plate_enc_end, plate_enc_roof, plate_enc_corners, plate_enc_joins, plate_enc_feet]
+part = "assembly"; // [assembly, zip_detail, link_pair, check_fit, plate_link_A, plate_link_B, plate_links_A, plate_links_B, plate_sprocket, plate_gear, plate_spacers, plate_pinion, plate_worm, plate_worm_wheel, plate_gearbox, plate_catch, plate_catch_case, plate_side_drive, plate_side_plain, plate_cover, plate_cap, plate_top, plate_magazine, plate_magazine_mirror, plate_rail, plate_enc_side, plate_enc_end, plate_enc_roof, plate_enc_corners, plate_enc_joins, plate_enc_feet]
 // Column extension, 0 = fully down, 1 = fully up
 extend = 0.6; // [0:0.01:1]
 // Drive "extend" from the animation clock instead (View > Animate)
@@ -107,6 +107,14 @@ motor_shaft_d = 5; // [3:0.05:10]
 // Flat on the motor shaft, measured from the flat to the far side (0 = round)
 motor_shaft_flat = 4.5; // [0:0.05:10]
 
+/* [Safety] */
+// Add a catch that locks the sprocket shafts if the column starts to fall fast, for example because the worm wheel has stripped. Drive the column up a little to release it.
+overspeed_catch = true;
+// How firmly the catch's springs hold its pawls in, as a multiple of the pawls' own weight. Higher trips at a higher speed; the report gives the speed.
+catch_hold = 2.5; // [1.5:0.25:8]
+// Length of a power-off brake on the back of the motor, if yours has one (0 = none). It only makes room for it.
+motor_brake = 0; // [0:1:80]
+
 /* [Housing] */
 // Side plate thickness (must exceed pin_stick + 1.5)
 plate_t = 6; // [4:0.5:12]
@@ -152,6 +160,7 @@ include <lib/zc_drive.scad>
 include <lib/zc_path.scad>
 include <lib/zc_housing.scad>
 include <lib/zc_gearbox.scad>
+include <lib/zc_catch.scad>
 include <lib/zc_split.scad>
 include <lib/zc_magazine.scad>
 include <lib/zc_cap.scad>

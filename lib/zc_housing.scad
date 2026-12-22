@@ -85,7 +85,10 @@ module plate_drive() {
             linear_extrude(plateT) plate_outline_2d();
             translate([0, 0, plateT - eps]) linear_extrude(cavity + eps) spacers_2d();
             for (sx = [-1, 1]) translate([sx * CA[0], 0, plateT - eps]) cylinder(r = hub_r, h = sp_boss_h + eps);
+            // a pillar round the catch's axle, which also spaces the plates apart
+            if (catch_on) translate([c_x, c_z, plateT - eps]) cylinder(r = c_pil_r, h = cavity + eps);
         }
+        if (catch_on) translate([c_x, c_z, -1]) cylinder(d = axle_hole, h = plateT + cavity + 2);
         translate([0, 0, plateT - groove_d]) linear_extrude(groove_d + eps) grooves_2d();
         for (sx = [-1, 1]) translate([sx * CA[0], 0, 0]) {
             translate([0, 0, -1]) cylinder(d = shaft_d + 1.2, h = plateT + sp_boss_h + 2);
@@ -113,6 +116,8 @@ module plate_plain() {
         }
         translate([0, 0, plateT - groove_d]) linear_extrude(groove_d + eps) grooves_2d();
         for (sx = [-1, 1]) translate([sx * CA[0], 0, 0]) axle_bore();
+        // the catch's axle.  This plate is seen from its other face, so X is reversed.
+        if (catch_on) translate([-c_x, c_z, -1]) cylinder(d = axle_hole, h = plateT + 2);
         bolt_holes(plateT);
     }
 }
@@ -155,6 +160,14 @@ module plate_cover() {
                 translate([0, 0, plateT - 3.2]) cylinder(d = 6.4, h = 4);
             }
         } else translate([motor_pos[0], motor_pos[1], 0]) motor_holes();
+        if (catch_on) {
+            // the catch's pinion goes in through the cover, and two screws from outside
+            // cut their own thread in these holes to hold its cup
+            // (where that hole would leave only a sliver at the cover's edge, it is a notch instead)
+            hull() for (x = c_x + c_hole_r > plate_x - 2 * ks ? [c_x, plate_x + c_hole_r] : [c_x])
+                translate([x, c_z, -1]) cylinder(r = c_hole_r, h = plateT + 2);
+            for (p = c_ears) translate([p[0], p[1], -1]) cylinder(d = 2.7, h = plateT + 2);
+        }
     }
 }
 
@@ -188,5 +201,6 @@ module place_on_shaft(sx)  { translate([sx * CA[0], 0, 0]) rotate([90, 0, 0]) ch
 // the motor's body, for the picture
 module motor_dummy(shaft = true) {
     color("#444") translate([-nema / 2, -nema / 2, 0]) cube([nema, nema, motor_len]);
+    if (motor_brake > 0) color("#666") translate([0, 0, motor_len]) cylinder(d = nema - 2, h = motor_brake);
     if (shaft) color("#bbb") translate([0, 0, -motor_shaft_len]) cylinder(d = motor_shaft_d, h = motor_shaft_len);
 }

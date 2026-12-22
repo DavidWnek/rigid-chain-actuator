@@ -11,6 +11,7 @@ function tau_A(e)  = psi_A(e) - key_rot();                           // sync gea
 function tau_B(e)  = 180 + 180 / gear_T - tau_A(e);                  // gear B, meshed with A
 function tau_P(e)  = motor_ang + 180 + 180 / pinion_teeth
                      - (tau_A(e) - motor_ang) * gear_T / pinion_teeth;
+function tau_C(e)  = c_ang + 180 + 180 / c_T - (tau_B(e) - c_ang) * c_ratio;     // the catch's pinion, on gear B
 // worm: puts a gap of the thread under whichever wheel tooth is at the bottom
 function tau_W(e)  = worm_teeth * (tau_A(e) + wheel_tw / 2 + 90)
                      + 360 * (CA[0] - worm_xt - worm_z0) / wp;
@@ -68,6 +69,10 @@ module assembly(e) {
     if (worm_drive) color("#9aa7b4", cutaway ? 0.35 : 1) place_gearbox() gearbox();
     motor_placed();
     hardware();
+    if (catch_on) {
+        color("#c9a227") catch_rotor_placed(tau_C(e));
+        color("#9aa7b4", cutaway ? 0.35 : 1) catch_cup_placed();
+    }
     if (enc_on) {
         color("#2f3640") enc_rest();
         if (!cutaway) color("#2f3640") enc_near();
@@ -82,7 +87,7 @@ module zip_detail(e) {
 
 // ---- fit check -------------------------------------------------------------
 // Volume shared by parts that must never touch.  A clean design renders nothing.
-check_what = "all";     // all | ab | aa | sprocket | cap | housing | bearings | coil | worm | enclosure
+check_what = "all";     // all | ab | aa | sprocket | cap | housing | bearings | catch | coil | worm | enclosure
 module housing_solid() { place_drive_plate() plate_drive(); place_plain_plate() plate_plain(); place_cover() plate_cover(); }
 module gearbox_solid() { place_gearbox() gearbox(); motor_placed(false); }
 module check_fit(e) {
@@ -122,6 +127,19 @@ module check_fit(e) {
                 if (worm_drive) { wheel_placed(tau_A(e)); worm_placed(tau_W(e)); place_gearbox() gearbox(); }
             }
         }
+    // the overspeed catch: its rotor against everything round it, its cup against what it sits among
+    if ((check_what == "all" || check_what == "catch") && catch_on) {
+        intersection() {
+            catch_rotor_placed(tau_C(e));
+            union() { catch_cup_placed(); housing_solid(); hardware(); gear_placed(1, tau_A(e)); gear_placed(-1, tau_B(e)); }
+        }
+        intersection() {
+            catch_cup_placed();
+            union() { housing_solid(); hardware(); motor_placed(false); if (worm_drive) place_gearbox() gearbox();
+                      if (coil) { mag_placed(true, -1); mag_placed(false, -1); }
+                      for (b = bolts) if (b[2]) translate([b[0], Yc, b[1]]) rotate([-90, 0, 0]) cylinder(d = 2 * bolt_d + 0.4, h = bolt_d); }
+        }
+    }
     // the stored chain: against its magazine, and turn against turn
     if ((check_what == "all" || check_what == "coil") && coil) {
         ss = chain_s(e, n);
@@ -147,8 +165,9 @@ module check_fit(e) {
             union() { enc_near(); enc_rest(); }
             union() {
                 chain_A(e); chain_B(e); cap_placed(e); top_placed(e);
-                housing_solid(); gears(e); motor_placed(false);
+                housing_solid(); gears(e); motor_placed(false); hardware();
                 if (worm_drive) place_gearbox() gearbox();
+                if (catch_on) catch_cup_placed();
                 for (sx = [-1, 1]) { mag_placed(true, sx); mag_placed(false, sx); }
             }
         }
@@ -196,6 +215,8 @@ module web_part(name) {
     else if (name == "cover") place_cover() plate_cover();
     else if (name == "motor") motor_placed();
     else if (name == "hardware") hardware();
+    else if (name == "catch") { if (catch_on) catch_rotor_placed(0); }
+    else if (name == "catch_case") { if (catch_on) catch_cup_placed(); }
     else if (name == "store_front") {
         if (coil) for (sx = [-1, 1]) mag_placed(true, sx);
         else for (i = [0:1:rails_per_side - 1]) for (sx = [-1, 1])
@@ -222,7 +243,9 @@ module web_meta() {
                           coil ? mag_C[0] : 0, coil ? mag_C[1] : 0, coil ? mag_rout + Ro : 0,
                           enc_on ? enc_XO : 0, enc_on ? enc_YB : 0, enc_on ? enc_YF : 0, enc_on ? enc_top : 0,
                           // 45: the pin bearings (diameter, width, distance from the middle), then how many tiles the big plates are cut into
-                          roller_od, roller_w, W / 2 + side_clear + roller_w / 2, side_tiles, cover_tiles, mag_tiles]));
+                          roller_od, roller_w, W / 2 + side_clear + roller_w / 2, side_tiles, cover_tiles, mag_tiles,
+                          // 51: the overspeed catch: there or not, where its rotor is, and how it turns with gear B
+                          catch_on ? 1 : 0, c_x, c_z, c_ang + 180 + 180 / c_T + c_ang * c_ratio, c_ratio]));
     echo(str("ZC|slots|", enc_on ? enc_roof_slots : []));
     echo(str("ZC|path|", [for (s = [0:-1:s_lo]) path_A(s)]));
 }
@@ -243,6 +266,8 @@ module zc_main() {
     else if (part == "plate_worm_wheel") worm_wheel();
     else if (part == "plate_gearbox") gearbox();
     else if (part == "plate_spacers") spacers_plate();
+    else if (part == "plate_catch") catch_plate();
+    else if (part == "plate_catch_case") catch_cup();
     else if (part == "plate_side_drive") tiled(hs_xs, hs_zs, plateT + cavity) plate_drive();
     else if (part == "plate_side_plain") tiled(hs_xs, hs_zs, plateT + ring_h) plate_plain();
     else if (part == "plate_cover") tiled(hs_xs, hs_cover_zs, plateT + cover_off) plate_cover();

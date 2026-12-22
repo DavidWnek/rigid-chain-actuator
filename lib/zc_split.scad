@@ -27,7 +27,10 @@ function seam_nudge(p, avoid, i = 0) = i >= len(avoid) ? p
   : let (c = avoid[i][0], r = avoid[i][1])
     seam_nudge(abs(p - c) < r ? (p < c ? c - r : c + r) : p, avoid, i + 1);
 function seams(lo, hi, lim, avoid = [], even = false) =
-    let (n0 = max(1, ceil((hi - lo) / lim)), n = (even && n0 > 1 && n0 % 2 == 1) ? n0 + 1 : n0)
+    // (a part the design does not have, such as the magazine with straight storage, can come
+    // with a meaningless length: leave that whole rather than count out millions of pieces)
+    let (pieces = (hi - lo) / lim, n0 = (pieces > 1 && pieces < 1000) ? ceil(pieces) : 1,
+         n = (even && n0 > 1 && n0 % 2 == 1) ? n0 + 1 : n0)
     // two passes: leaving one hole's keep-out can land a seam in the next one's
     [for (i = [1:1:n - 1]) seam_nudge(seam_nudge(lo + (hi - lo) * i / n, avoid), avoid)];
 function cuts(lo, hi, s) = concat([lo], s, [hi]);                       // seams, with both ends
@@ -81,8 +84,10 @@ function tile_bolts(xs, ys, pts) = [for (j = [0:len(ys) - 2], i = [0:len(xs) - 2
 // with its bolts.  The middle seam runs between the two chains.
 hs_shaft_r = max(gear_hub_r + 0.7, shaft_d / 2 + 0.6) + sk_keep;      // clear of the widest hole at a shaft
 hs_hole_r  = bolt_d / 2 + sk_keep;
-hs_extra   = worm_drive ? [for (p = gb_post) [p[0], p[1], 1.7 + sk_keep]]      // screws into the gearbox
-                        : [[motor_pos[0], motor_pos[1], nema / 2 + sk_keep]];  // or the motor on the cover
+hs_extra   = concat(worm_drive ? [for (p = gb_post) [p[0], p[1], 1.7 + sk_keep]]      // screws into the gearbox
+                               : [[motor_pos[0], motor_pos[1], nema / 2 + sk_keep]],  // or the motor on the cover
+                    // the catch's pillar and screws (a seam may cross the hole for its pinion)
+                    catch_on ? concat([[c_x, c_z, c_pil_r + 3]], [for (p = c_ears) [p[0], p[1], 1.7 + sk_keep]]) : []);
 hs_avoid_x = concat([[CA[0], hs_shaft_r], [-CA[0], hs_shaft_r]], [for (b = bolts) [b[0], hs_hole_r]],
                     [for (sx = [-1, 1]) [sx * plate_x / 2, 2.25 + sk_keep]], [for (p = hs_extra) [p[0], p[2]]]);
 hs_avoid_z = concat([[0, hs_shaft_r]], [for (b = bolts) [b[1], hs_hole_r]], [for (p = hs_extra) [p[1], p[2]]]);

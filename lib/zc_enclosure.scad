@@ -26,7 +26,8 @@ enc_x    = (enc_on ? max(-mag_left, -mag_xmin) : plate_x) + enc_clear;
 // near side: room for the nuts on the plain plate, and far enough out that the
 // corner clips along the roof clear the slot
 enc_y0   = -max(Yo + axle_stick + enc_clear, pin_len / 2 + enc_slot_c + enc_sd + 2 * enc_cw + enc_play + 4);
-enc_y1   = (worm_drive ? gb_front + axle_stick : Yc + motor_len + 10) + enc_clear;     // the axle's nut, or 10 for the motor's plug
+enc_y1   = max(worm_drive ? gb_front + axle_stick : Yc + motor_len + motor_brake + 10,      // the axle's nut, or 10 for the motor's plug
+               catch_on ? c_Yout + axle_stick : 0) + enc_clear;
 enc_z0   = plate_z0;
 enc_z1   = (enc_on ? max(mag_top, mag_ztop, plate_z1) : plate_z1) + enc_clear;
 enc_top  = enc_z1 + enc_t;                                                // top of the roof

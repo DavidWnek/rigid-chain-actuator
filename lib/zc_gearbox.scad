@@ -98,7 +98,7 @@ module worm_wheel() {
 tube_main  = Yo + Yi + gear_gap + gearW - ring_h - 2 * sb_w;      // sprocket bearing to gear bearing
 tube_wheel = Yw + wheel_w / 2 - sb_w - (Yo + gear_gap + gearW);   // gear A's bearing to the wheel's
 module tube(l) { difference() { cylinder(d = tube_od, h = l); translate([0, 0, -1]) cylinder(d = tube_id, h = l + 2); } }
-spacer_lens = concat([tube_main, tube_main], worm_drive ? [tube_wheel, washer_t] : []);
+spacer_gb  = concat([tube_main, tube_main], worm_drive ? [tube_wheel, washer_t] : []);     // zc_catch.scad adds its own to make spacer_lens
 module spacers_plate() {
     for (i = [0:len(spacer_lens) - 1]) translate([i * (tube_od + 5), 0, 0]) tube(spacer_lens[i]);
 }
@@ -188,4 +188,5 @@ module hardware() {
             color("#b8bcc4") translate([0, 0, sb_w + washer_t + worm_pin - worm_pin_len]) cylinder(d = sb_id, h = worm_pin_len);
         }
     }
+    if (catch_on) catch_hardware();
 }

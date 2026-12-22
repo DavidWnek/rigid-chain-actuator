@@ -176,10 +176,10 @@ function r1(v) = round(v * 10) / 10;
 function r2(v) = round(v * 100) / 100;
 function g_of(mm3) = round(mm3 * 1.24 / 1000 / 10) * 10;      // grams of PLA, to the nearest 10
 module zc_report() {
-    n608 = worm_drive ? 6 : 4;
+    n608 = (worm_drive ? 6 : 4) + (catch_on ? 2 : 0);
     echo(str("pitch=", P, " check_base=", check_base, " ext_min=", ext_min, " coil=", coil ? 1 : 0, " worm=", worm_drive ? 1 : 0, " enc=", enc_on ? 1 : 0,
              " roof_tiles=", enc_on ? enc_roof_n : 0, " joins=", enc_on ? len(enc_join_lens) : 0,
-             " side_tiles=", side_tiles, " cover_tiles=", cover_tiles, " mag_tiles=", mag_tiles, " "));
+             " side_tiles=", side_tiles, " cover_tiles=", cover_tiles, " mag_tiles=", mag_tiles, " catch=", catch_on ? 1 : 0, " "));
     echo(str("=== ZIP CHAIN ACTUATOR ==="));
     echo(str("travel: ", round(travel), " mm   (column top from ", round(ext_min), " to ", round(ext_max), " mm above the sprocket line)"));
     echo(str("links: ", links_per_chain, " x link A + ", links_per_chain, " x link B (mirror image)"));
@@ -191,9 +191,15 @@ module zc_report() {
                       : str("4 x M5 x ", ceil(((worm_drive ? gb_wall : plateT) + 12) / 5) * 5, " with nuts"),
              worm_drive ? str(".  Gearbox: 4 x M3 x ", ceil((plateT + 6) / 2) * 2) : ""));
     echo(str("bearings: ", n608, " x 608 (8 x 22 x 7 mm skateboard bearing): two on each axle",
-             worm_drive ? ", one in the worm wheel and one under the worm" : ""));
+             worm_drive ? ", one in the worm wheel and one under the worm" : "", catch_on ? ", two in the catch" : ""));
     echo(str("axles: M8 threaded rod, ", axle_len(1) == axle_len(-1) ? str("2 x ", axle_len(1)) : str("1 x ", axle_len(1), " + 1 x ", axle_len(-1)),
-             " mm, with 4 nuts and washers", worm_drive ? str(".  Worm: 8 mm pin x ", worm_pin_len, " mm") : ""));
+             " mm", catch_on ? str(" and 1 x ", catch_axle_len(), " mm for the catch") : "",
+             ", with ", catch_on ? 6 : 4, " nuts and washers", worm_drive ? str(".  Worm: 8 mm pin x ", worm_pin_len, " mm") : ""));
+    if (catch_on) {
+        echo(str("catch: locks the shafts if the column falls faster than about ", round(catch_trip_v / 10) * 10, " mm/s (the motor would need ", round(catch_trip_rpm / 10) * 10,
+                 " rpm to drive it down that fast).  Calculated, not measured: test it with a small load before you trust it.  Needs 2 pivot pins ", pinD, " mm dia x ", c_pin_len,
+                 " mm and 2 x M3 x ", c_screw, " countersunk screws.  The pawls' springs are ", r2(c_lt), " mm thick"));
+    }
     echo(str("column: about ", w + 2 * r_e, " x ", W, " mm in section"));
     echo(str("top plate: ", top_d, " mm across, ", top_t, " mm thick, four ", top_hole_d, " mm holes on a ", r1(2 * top_bc), " mm circle"));
     if (coil) {
@@ -271,4 +277,18 @@ module zc_report() {
         echo("WARNING: the worm's lead angle is steep enough that the load may drive it backwards. Lower gear_module.");
     if (travel <= 0)
         echo("WARNING: not enough links for any travel.");
+    if (catch_on) {
+        if (min(norm([c_x, c_z] - [bolts[2][0], bolts[2][1]]), norm([c_x, c_z] - [bolts[4][0], bolts[4][1]])) < c_Rh + bolt_d + 1)
+            echo("WARNING: the catch's cup does not fit between the cover's bolts. Use more sprocket_teeth, or turn overspeed_catch off.");
+        if (catch_motor_gap() < 1)
+            echo(str("WARNING: the motor", motor_brake > 0 ? " and its brake reach" : " reaches", " the overspeed catch. Use a shorter motor or brake, or turn overspeed_catch off."));
+        if (c_d0 < 0.6 * c_d0aim)
+            echo("WARNING: the catch's springs come out stiffer than this size needs, because they cannot be printed thinner. Expect it to trip later than the report says, and test it.");
+        if (catch_trip_rpm < 900)
+            echo(str("WARNING: the catch trips at about ", round(catch_trip_rpm / 10) * 10, " rpm of the motor, so driving the column down fast could set it off. Keep the motor well below that, or raise catch_hold."));
+        // The pawls are drawn for a rotor whose angle falls as the column comes down.  The angle
+        // also jumps back once a pitch, so look at two short steps and trust the larger.
+        if (max(tau_C(ext_min + 0.4) - tau_C(ext_min + 0.2), tau_C(ext_min + 0.2) - tau_C(ext_min)) < 0)
+            echo("WARNING: the catch's pawls face the wrong way for this design. Please report this.");
+    }
 }
