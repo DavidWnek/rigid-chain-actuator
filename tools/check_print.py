@@ -285,16 +285,27 @@ def design_info(exe, extra):
 
 
 def plate_list(info):
-    """Every plate with a shape worth slicing.  The enclosure's panels are flat sheets."""
-    parts = ["link_A", "cap", "top", "sprocket", "gear"]
+    """Every plate with a shape worth slicing, as (name, part, extra OpenSCAD arguments).
+
+    The enclosure's panels are flat sheets.  A plate that the model has cut into
+    tiles to fit the bed is checked tile by tile.
+    """
+    def tiles(part, key):
+        n = int(info.get(key, 1))
+        if n <= 1:
+            return [(part, part, [])]
+        return [("%s_%d" % (part, t), part, ["-D", "tile=%d" % t]) for t in range(n)]
+
+    parts = ["link_A", "cap", "top", "sprocket", "gear", "spacers"]
     parts += ["worm", "worm_wheel", "gearbox"] if info.get("worm") else ["pinion"]
-    parts += ["side_drive", "side_plain", "cover"]
-    parts += ["magazine"] if info.get("coil") else ["rail"]
+    jobs = [(p, p, []) for p in parts]
+    jobs += tiles("side_drive", "side_tiles") + tiles("side_plain", "side_tiles") + tiles("cover", "cover_tiles")
+    jobs += tiles("magazine", "mag_tiles") if info.get("coil") else [("rail", "rail", [])]
     if info.get("enc"):
-        parts += ["enc_corners", "enc_feet"]
+        jobs += [("enc_corners", "enc_corners", []), ("enc_feet", "enc_feet", [])]
         if info.get("joins", 0) > 0:
-            parts += ["enc_joins"]
-    return parts
+            jobs += [("enc_joins", "enc_joins", [])]
+    return jobs
 
 
 def main():
@@ -316,14 +327,14 @@ def main():
     else:
         exe = find_openscad()
         tmp = tempfile.TemporaryDirectory()
-        for part in plate_list(design_info(exe, extra)):
-            out = os.path.join(tmp.name, part + ".stl")
+        for name, part, more in plate_list(design_info(exe, extra)):
+            out = os.path.join(tmp.name, name + ".stl")
             r = subprocess.run([exe, "-o", out, "--export-format", "binstl",
-                                "-D", 'part="plate_%s"' % part, *extra, SCAD],
+                                "-D", 'part="plate_%s"' % part, *extra, *more, SCAD],
                                capture_output=True, text=True)
             if not os.path.exists(out):
-                sys.exit("OpenSCAD failed on plate_%s:\n%s" % (part, r.stderr[-800:]))
-            jobs.append((part, out))
+                sys.exit("OpenSCAD failed on plate_%s:\n%s" % (name, r.stderr[-800:]))
+            jobs.append((name, out))
 
     print("%-14s %7s %10s %10s %9s" % ("plate", "height", "support", "bridged", "longest"))
     print("%-14s %7s %10s %10s %9s" % ("", "mm", "mm2", "mm2", "mm"))

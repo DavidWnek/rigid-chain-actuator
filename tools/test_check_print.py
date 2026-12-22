@@ -78,5 +78,28 @@ class CheckPrint(unittest.TestCase):
             cp.load_stl(path)
 
 
+class PlateList(unittest.TestCase):
+    def test_whole_plates(self):
+        jobs = cp.plate_list({"worm": 1.0, "coil": 1.0, "enc": 0.0})
+        names = [name for name, _, _ in jobs]
+        self.assertIn("side_drive", names)
+        self.assertIn("spacers", names)
+        self.assertIn("gearbox", names)
+        self.assertNotIn("pinion", names)
+        self.assertTrue(all(more == [] for _, _, more in jobs))
+
+    def test_tiles_are_checked_one_by_one(self):
+        jobs = cp.plate_list({"worm": 0.0, "coil": 1.0, "side_tiles": 8.0, "cover_tiles": 6.0, "mag_tiles": 4.0})
+        count = lambda part: sum(1 for _, p, _ in jobs if p == part)
+        self.assertEqual((count("side_drive"), count("side_plain"), count("cover"), count("magazine")), (8, 8, 6, 4))
+        self.assertIn(("cover_5", "cover", ["-D", "tile=5"]), jobs)
+        self.assertEqual(len({name for name, _, _ in jobs}), len(jobs))    # one output file each
+
+    def test_straight_storage_has_rails(self):
+        names = [name for name, _, _ in cp.plate_list({"coil": 0.0, "mag_tiles": 4.0})]
+        self.assertIn("rail", names)
+        self.assertFalse([n for n in names if n.startswith("magazine")])
+
+
 if __name__ == "__main__":
     unittest.main()
