@@ -8,7 +8,8 @@ Run the motor backwards and the column unzips into two flexible chains, which
 wind into a flat coil on each side.
 
 Built for a globe drop: the column carries a round plate with four mounting
-holes, a worm gearbox holds it wherever the motor stops, and a box hides
+holes, a worm gearbox holds it wherever the motor stops, an overspeed catch
+locks the shafts if the column ever starts to fall, and a box hides
 everything that moves. Every shaft turns on standard 608 skateboard bearings,
 the chain can roll on bearings too, and one `size` setting scales the whole
 machine up, cutting the parts that outgrow the print bed into tiles.
@@ -145,8 +146,8 @@ gear, sprocket and worm wheel turn round it on 608 bearings (8 x 22 x 7 mm)
 pressed into pockets in their ends. Printed tubes on the axle sit between the
 bearings' inner rings, and raised rings on the plates touch only the inner
 rings, so the nuts can be done up tight without pinching anything that turns.
-The worm drive takes six 608 bearings and the pinion drive four. `bearing_fit`
-sets how tight the pockets are.
+The worm drive takes six 608 bearings and the pinion drive four, and the
+overspeed catch two more. `bearing_fit` sets how tight the pockets are.
 
 The key that joins a gear to its sprocket is hollow, to let the axle through,
 so it is thicker than a solid one would need to be.
@@ -174,6 +175,63 @@ The worm prints standing on that far end, so one side of its thread always
 faces the bed. The thread is a buttress: the side that faces the bed leans at
 45 degrees, which prints without support, and the side that faces up is steep.
 The steep side is the one the load bears on, and it is the cleanly printed one.
+
+## If something fails
+
+Three things stand between a failure and the column coming down. None of them
+makes it safe to stand under.
+
+**The worm.** With the motor off, unplugged or burnt out, the worm's shallow
+lead angle holds the column where it is. Nothing has to act. This covers a
+power cut and a dead motor or driver, and it is why `worm` is the default
+drive.
+
+**The overspeed catch** (`overspeed_catch`, on by default) covers what the
+worm cannot: something breaking between the motor and the sprockets, such as
+a stripped worm wheel, sheared dogs or a loose motor coupling. A small pinion
+on a third axle meshes with one of the sync gears and spins a rotor inside a
+toothed cup on the outside of the cover. The rotor carries two pawls on steel
+pins, each held in against the hub by a leaf spring printed in one piece with
+it. At working speed they stay in. If the column starts to drop, the rotor
+spins up, the pawls swing out, and the first one to meet a tooth jams between
+rotor and cup and stops both shafts. There is no wiring and nothing to
+switch on. To release it, drive the column up a little: the teeth push the
+pawls back in.
+
+- The report gives the speed it should trip at: about 0.4 m/s of fall at the
+  default sizes, several times faster than a stepper drives the column through
+  the worm, and reached after the column has dropped a centimetre or two. That figure is calculated
+  from the stiffness of printed plastic, so expect it to be out by a wide
+  margin. `catch_hold` moves it: lower trips sooner.
+- **Test it before relying on it.** Before it goes on the machine, sit the
+  rotor in the cup on its axle and hold the cup. Turn the pinion slowly both
+  ways: it must turn freely. Then flick it
+  sharply clockwise, seen from the pinion end: it must lock, and free itself
+  when turned back. If it will not lock, lower `catch_hold` and print the
+  pawls again. With the pinion drive, which the load can run backwards, also
+  try it in place: lift a light load a little, cut the motor's power, and it
+  should stop within a few centimetres.
+- The pawls only work one way up. Lumps on the rotor's hub stop one going on
+  upside down; if a pawl will not drop flat onto the disc, turn it over.
+- A printed spring slowly relaxes. That makes the catch trip sooner, not
+  later, so the sign of an old one is that it locks when the column is driven
+  down fast. Print new pawls.
+- It stops the shafts, so it does nothing for a snapped link or pin, a column
+  that buckles, or sync gears that strip between the catch and the sprockets.
+  The stop is abrupt and goes through the teeth of one sync gear, which is
+  fine for a globe of a few kilograms and not for much more.
+- With the pinion drive one motor turn moves the column 35 mm, so a fast
+  descent is not far below the trip speed. The report warns when driving the
+  column down fast could set the catch off.
+
+**A brake on the motor.** If you want the motor's own shaft held as well, buy
+a stepper with a power-off brake on its back (they are sold as "brake
+motors"); it clamps the shaft whenever its coil is not powered. Nothing is
+printed for it. Set `motor_brake` to the brake's length and the picture, the
+enclosure and the checks make room for it. It adds little to a worm drive,
+which already holds, and it is the thing to add to a pinion drive, which does
+not: there the brake holds the load with the power off and the catch covers
+the gears.
 
 ## The enclosure
 
@@ -223,6 +281,8 @@ side plates with dovetails and bolt together through half-height spacers.
 | `plate_worm_wheel` | 1 | wheel down, dogs up |
 | `plate_gearbox` | 1 | as exported, open side up |
 | `plate_spacers` | 1 | the tubes that go on the axles, and the worm's thrust washer |
+| `plate_catch` | 1 | as exported: the catch's rotor, pinion down, and its two pawls, springs down |
+| `plate_catch_case` | 1 | as exported: the catch's cup, open side up |
 | `plate_side_drive`, `plate_side_plain`, `plate_cover` | 1 each | outer face down; every `tile` of each, if they are cut up |
 | `plate_magazine`, `plate_magazine_mirror` | 2 each | outer face down, groove up (163 x 190 mm) |
 | `plate_enc_side` | 6 | flat |
@@ -255,11 +315,12 @@ things in the shapes are there only for that:
   degrees to the axle's hole.
 
 Hardware, at the default sizes (the report lists it for your design): 3 mm
-pins (dowel pins or cut rod) at the length the report gives, six 608 bearings,
-M8 threaded rod for the two axles (115 mm and 70 mm) with four nuts and
-washers, an 8 mm pin 20 mm long for the worm, M4 bolts and nuts, a NEMA 17
-stepper with a 5 mm D shaft, four M3 x 8 screws for the motor and four
-M3 x 12 for the gearbox, and wood screws to fix the unit and the enclosure's
+pins (dowel pins or cut rod) at the length the report gives, eight 608
+bearings, M8 threaded rod for the three axles (115 mm, 70 mm and 100 mm for
+the catch) with six nuts and washers, an 8 mm pin 20 mm long for the worm, two
+more 3 mm pins 13 mm long and two M3 x 8 countersunk screws for the catch, M4
+bolts and nuts, a NEMA 17 stepper with a 5 mm D shaft, four M3 x 8 screws for
+the motor and four M3 x 12 for the gearbox, and wood screws to fix the unit and the enclosure's
 feet to a board.
 
 ## Putting it together
@@ -307,13 +368,23 @@ feet to a board.
    and the tubes, and everything printed should still turn freely.
 9. Screw the housing and the magazines to a board through their feet. The unit
    is narrow front to back and will tip over if it is not fixed down.
-10. Build the enclosure round it. Screw the foot clips to the board and stand
+10. Fit the overspeed catch, from outside the cover. Press its two bearings
+    into the rotor's hub, one on top of the other, and its two short pins into
+    the holes in the rotor's disc. Drop a pawl over each pin, spring side down,
+    easing the end of the spring out onto the hub. Do the flick test described
+    under "If something fails". Then push the catch's axle through from the
+    plain side plate, with a washer and nut behind it. From the cover side
+    slide the last printed tube down the axle, then the rotor, pinion first
+    through the hole in the cover, turning it until its teeth find the gear.
+    Put the cup over the rotor, drive the two countersunk screws down the
+    wells in its ears into the cover, and finish with a washer and nut.
+11. Build the enclosure round it. Screw the foot clips to the board and stand
    the wall panels in them, with a joining strip between tiles. Slide corner
    strips down the four upright corners. Push corner strips onto the edges of
    the roof and lower it onto the walls, slot over the cap. A drop of glue in
    the strips makes it permanent; leave one long wall dry so you can get back
    in.
-11. Sit the top plate on the cap's tenon, above the roof, and push its pin
+12. Sit the top plate on the cap's tenon, above the roof, and push its pin
     through the boss.
 
 With the pinion drive there is no gearbox: both axles start at the cover, and
@@ -327,8 +398,10 @@ the motor screws to the outside of the cover with the pinion on its shaft.
   `bed_x` x `bed_y` it is cut into tiles; the "Tall 1 m" preset sets a
   256 mm bed, where its 222 x 244 mm plates print whole.
 - The worm's shallow lead angle (about 6 degrees) should hold the column with
-  the motor off. The pinion drive will not. Neither has end stops, so set
-  travel limits in whatever drives the stepper.
+  the motor off. The pinion drive will not, unless its motor has a brake.
+  Neither has end stops, so set travel limits in whatever drives the stepper.
+  See "If something fails" for what the overspeed catch does and does not
+  cover.
 - A printed worm wears. Grease it. Bearings take the friction out of the
   shafts and the chain, but the worm's thread still slides on the wheel, and
   that is where a heavy load will show first.
@@ -351,7 +424,7 @@ the motor screws to the outside of the cover with the pinion on its shaft.
 | Path | What |
 |---|---|
 | `zipchain.scad` | the model: parameters at the top, then the includes |
-| `lib/` | links, sprockets and gears, chain path, housing, worm gearbox, tile cutting, magazine, cap and top plate, enclosure, assembly |
+| `lib/` | links, sprockets and gears, chain path, housing, worm gearbox, overspeed catch, tile cutting, magazine, cap and top plate, enclosure, assembly |
 | `zipchain.json` | Customizer presets |
 | `tools/check_fit.py` | collision sweep (Python standard library + `openscad`) |
 | `tools/check_print.py` | slices each plate and reports anything that would need support (Python with `numpy` + `openscad`) |
