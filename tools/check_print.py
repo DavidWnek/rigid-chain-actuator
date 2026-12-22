@@ -298,6 +298,7 @@ def plate_list(info):
 
     parts = ["link_A", "cap", "top", "sprocket", "gear", "spacers"]
     parts += ["worm", "worm_wheel", "gearbox"] if info.get("worm") else ["pinion"]
+    parts += ["catch", "catch_case"] if info.get("catch") else []
     jobs = [(p, p, []) for p in parts]
     jobs += tiles("side_drive", "side_tiles") + tiles("side_plain", "side_tiles") + tiles("cover", "cover_tiles")
     jobs += tiles("magazine", "mag_tiles") if info.get("coil") else [("rail", "rail", [])]

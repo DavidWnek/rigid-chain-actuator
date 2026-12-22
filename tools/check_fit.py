@@ -29,6 +29,7 @@ GROUPS = [
     ("cap", "cap against the top links"),
     ("housing", "chains, sprockets and gears against the plates"),
     ("bearings", "axles, bearings and spacers against the printed parts"),
+    ("catch", "overspeed catch against the gears, the cover and the motor"),
     ("coil", "stored chain against its magazine and itself"),
     ("worm", "worm, wheel and gearbox"),
     ("enclosure", "enclosure against everything inside it"),
@@ -126,6 +127,7 @@ def main():
     ext_min = scad_value(exe, extra, "ext_min")
     have = {"coil": scad_value(exe, extra, "coil") > 0,
             "worm": scad_value(exe, extra, "worm") > 0,
+            "catch": scad_value(exe, extra, "catch") > 0,
             "enclosure": scad_value(exe, extra, "enc") > 0}
     worst = 0.0
     with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(max_workers=jobs) as pool:

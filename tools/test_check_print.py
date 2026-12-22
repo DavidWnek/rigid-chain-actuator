@@ -88,6 +88,13 @@ class PlateList(unittest.TestCase):
         self.assertNotIn("pinion", names)
         self.assertTrue(all(more == [] for _, _, more in jobs))
 
+    def test_catch_plates_only_when_fitted(self):
+        with_catch = [name for name, _, _ in cp.plate_list({"worm": 1.0, "coil": 1.0, "catch": 1.0})]
+        without = [name for name, _, _ in cp.plate_list({"worm": 1.0, "coil": 1.0, "catch": 0.0})]
+        self.assertIn("catch", with_catch)
+        self.assertIn("catch_case", with_catch)
+        self.assertFalse([n for n in without if n.startswith("catch")])
+
     def test_tiles_are_checked_one_by_one(self):
         jobs = cp.plate_list({"worm": 0.0, "coil": 1.0, "side_tiles": 8.0, "cover_tiles": 6.0, "mag_tiles": 4.0})
         count = lambda part: sum(1 for _, p, _ in jobs if p == part)
