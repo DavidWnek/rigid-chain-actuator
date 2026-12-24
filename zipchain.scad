@@ -66,11 +66,11 @@ pin_d = 3; // [1.75:0.05:6]
 pin_stick = 3; // [2:0.25:8]
 // Radius of the knuckle around each pin (also the sprocket roller radius)
 knuckle_r = 4.5; // [3:0.25:8]
-// Thickness of the layer that carries the hook (prints on the bed)
+// Thickness of the layer that carries the hook (prints on the bed). Its end round the lower pin is the bottom cheek of the joint.
 t_hook = 4.5; // [3:0.25:8]
 // Thickness of the centre layer (the body, and the layer the sprocket drives)
 t_center = 8; // [4:0.5:14]
-// Thickness of the plain outer layer. Its cheek is cut back underneath at 45 degrees so that it prints without support, so it has to be thick.
+// Thickness of the plain outer layer. Its end round the lower pin is the top cheek of the joint, cut back underneath at 45 degrees so that it prints without support, so it has to be thick.
 t_roof = 9; // [5:0.25:16]
 
 /* [Hook] */
@@ -120,13 +120,13 @@ bed_y = 200; // [100:10:400]
 /* [Fits - tune to your printer] */
 // Sliding clearance between moving printed faces
 fit = 0.2; // [0.05:0.01:0.5]
-// Extra on the hole that the pin turns in (the cheek)
+// Extra on the holes that the pin turns in (the two cheeks)
 pin_free = 0.35; // [0.1:0.01:0.8]
 // Extra on the hole that grips the pin (the knuckle; make negative for a tighter press)
 pin_grip = 0.05; // [-0.2:0.01:0.3]
 // Added to the diameter of printed pins (plate_pins); negative makes them thinner
 printed_pin_fit = 0; // [-0.3:0.01:0.3]
-// Clearance along the pin between one link's knuckle and the next link's cheek
+// Clearance along the pin between one link's knuckle and the next link's cheeks, above and below it
 layer_gap = 0.25; // [0.1:0.01:0.6]
 // Clearance of the sprocket seat around the knuckle (absorbs the polygon effect)
 seat_clear = 0.4; // [0.2:0.05:1]

@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 //  Cap: ties the top link of each chain together and carries the top plate.
 //
-//  The cap body is the lower end of a link from each chain (cheek, stop face,
+//  The cap body is the lower end of a link from each chain (both cheeks, stop face,
 //  and the socket for the last finger) fused into one block, so the top of
 //  the column locks exactly as every joint below it does.  It prints flat,
 //  hook layer down, like a link.  The top plate prints face down and pins onto
@@ -20,7 +20,7 @@ module link_lower(h) {
             link_layers(finger = false);
             translate([-r_e - 1, -r_e - 1, -1]) cube([xf + r_e + 1, r_e + 1 + h, W + 2]);
         }
-        translate([0, 0, -1]) cylinder(r = r_slot, h = a_roof0 + 1);
+        knuckle_room();
         // the cap does not turn on its pins, so it grips them as the knuckles do
         translate([0, 0, -1]) cylinder(d = pin_d + pin_grip, h = W + 2);
     }

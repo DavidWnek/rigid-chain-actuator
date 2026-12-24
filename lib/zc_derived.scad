@@ -179,6 +179,10 @@ module zc_report() {
         echo("WARNING: centre layer is thin. Raise chain_gap.");
     if (cheek_t < 3)
         echo(str("WARNING: the cheek round the lower pin is only ", r1(cheek_t), " mm thick at the pin, because its underside is cut back at 45 degrees to print without support. Raise t_roof to ", ceil(pin_reach + 4 - layer_gap), " or more."));
+    if (eye_wall < 1)
+        echo(str("WARNING: the bottom cheek has only ", r1(eye_wall), " mm of plastic round the pin. Raise knuckle_r or lower pin_d."));
+    if (knuckle_full < 3)
+        echo(str("WARNING: only the top ", r1(max(0, knuckle_full)), " mm of each knuckle is a full round for the sprocket to drive, because the knuckle is cut back underneath to print over the next link's bottom cheek. Raise t_center or t_hook, or lower knuckle_r."));
     if (w - Ro * cos(phi_tip) < r_e * 0.6)
         echo("WARNING: hook reaches the opposite pin. Raise chain_gap or lower hook_rise / hook_t / lip_t.");
     if (coil && (min(mag_size) > min(bed_x, bed_y) || max(mag_size) > max(bed_x, bed_y)))

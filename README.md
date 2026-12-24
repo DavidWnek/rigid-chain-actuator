@@ -160,11 +160,15 @@ no overhang steeper than 45 degrees, and no bridge longer than 8 mm (the
 longest are the blind sockets under the gears). Three things in the shapes
 are there only for that:
 
-- **Links.** The knuckle at a link's upper pin stands on the bed, as tall as
-  the two lower layers together. The lower pin has one cheek, in the top
-  layer, and its underside slopes at 45 degrees so that it can reach out over
-  the next link's knuckle. That is why the top layer is thick (`t_roof`). The
-  ceilings of the sockets slope the same way.
+- **Links.** Each joint is a fork and a tongue. The tongue is the knuckle at
+  a link's upper pin; the fork is a cheek below it and a cheek above it at the
+  next link's lower pin, so the pin passes through three eyes and the knuckle
+  is shut in between the cheeks. A knuckle hanging at mid height would need
+  support, so it grows up and out at 45 degrees from the wall beside it, and
+  the bottom cheek is a low cone that fits underneath. The top cheek's
+  underside slopes at 45 degrees too, so that it can reach out over the
+  knuckle. That is why the top layer is thick (`t_roof`). The ceilings of the
+  sockets slope the same way.
 - **Sprockets.** The toothed disc lies on the bed. The spacer that would have
   been under it is a boss on the drive side plate instead.
 - **Holes that lie on their sides** (the screw holes in the feet, the holes in
@@ -181,13 +185,14 @@ flat that lets it print without support. Printed pins are far weaker than
 steel, so use them only for a light load. `printed_pin_fit` makes them thicker
 or thinner without changing the holes: print one (`plate_pin`), try it in a
 link, and adjust until it presses firmly into the knuckle and the next link's
-cheek still turns on it.
+cheeks still turn on it.
 
 ## Putting it together
 
-1. Pin each chain. Lay a link's cheek over the knuckle of the link below it
-   and press a pin through: it turns in the cheek and grips in the knuckle.
-   Pin the top link of each chain into the cap.
+1. Pin each chain. Slide a link's forked end straight down over the knuckle
+   of the link below it, bottom cheek under the knuckle and top cheek over
+   it, and press a pin through all three: it turns in the cheeks and grips in
+   the knuckle. Pin the top link of each chain into the cap the same way.
 2. Build the gearbox on the cover. Push the worm onto the motor shaft and feed
    it through the large hole in the end of the case until its tip sits in the
    far wall. Fix the motor with four M3 x 8 screws from inside the case; the
@@ -236,10 +241,13 @@ and push the pinion onto its shaft. Both gears then sit on round stubs.
   the motor off. The pinion drive will not. Neither has end stops, so set
   travel limits in whatever drives the stepper.
 - A printed worm wears. Grease it, and keep the load light.
-- Each link hangs on the next by one cheek and one pin, held on by the pin's
-  press fit in the knuckle. If a pin pushes in too easily, lower `pin_grip`
-  or add a drop of glue in the knuckle. The console warns if `t_roof` leaves
-  the cheek too thin.
+- Each joint is closed: the knuckle sits between the next link's two cheeks
+  and the pin passes through all three, so a link cannot slide off its pin,
+  and the pin is loaded on both sides of the knuckle. The pin itself is held
+  only by its press fit in the knuckle, and by the housing's grooves while it
+  is inside them. If a pin pushes in too easily, lower `pin_grip` or add a
+  drop of glue in the knuckle. The console warns if `t_roof` leaves the top
+  cheek too thin, or if the knuckle is too small for the bottom one.
 - `fit`, `pin_free` and `pin_grip` depend on your printer. Print two A links
   and two B links first, pin them, and check they zip and bend freely before
   printing the rest. Every bit of play in the joints shows up as lean at the
