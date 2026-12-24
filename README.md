@@ -182,17 +182,32 @@ unit and the enclosure's feet to a board.
 The pins can be printed instead of bought. `plate_pins` is the full set with
 four spare. Each pin lies on the bed, so the layers run along it, on a small
 flat that lets it print without support. Printed pins are far weaker than
-steel, so use them only for a light load. `printed_pin_fit` makes them thicker
-or thinner without changing the holes: print one (`plate_pin`), try it in a
-link, and adjust until it presses firmly into the knuckle and the next link's
-cheeks still turn on it.
+steel, so use them only for a light load.
+
+A printed pin is drawn thinner than its hole, because small holes print
+undersize and a pin prints a little fat: `printed_pin_percent` sets its
+diameter as a share of `pin_d`, 90 to start with. It is held by a snap, not
+by a press fit. A low ridge on each side of the pin at mid length clicks into
+a groove inside the knuckle, which leaves the same length showing at both
+ends. A slot through the middle of the pin lets its two sides spring together
+so that the ridge can pass through the holes on the way in.
+
+Print one pin (`plate_pin`) and try it in a link before printing the set. If
+the body of the pin will not slide in, lower `printed_pin_percent`; if it
+rattles, raise it. If the ridge is too hard to push through, or does not
+hold, change `pin_ridge`. Only the pins have to be printed again to try
+either: the groove is 0.15 mm deeper than the ridge, so links already printed
+take a slightly taller one. Setting `pin_ridge` to 0 gives a plain pin and no
+groove. The groove does no harm with steel pins.
 
 ## Putting it together
 
 1. Pin each chain. Slide a link's forked end straight down over the knuckle
    of the link below it, bottom cheek under the knuckle and top cheek over
    it, and press a pin through all three: it turns in the cheeks and grips in
-   the knuckle. Pin the top link of each chain into the cap the same way.
+   the knuckle. A printed pin goes in until its ridge clicks into the
+   knuckle, with the same length showing on both sides. Pin the top link of
+   each chain into the cap the same way.
 2. Build the gearbox on the cover. Push the worm onto the motor shaft and feed
    it through the large hole in the end of the case until its tip sits in the
    far wall. Fix the motor with four M3 x 8 screws from inside the case; the
@@ -243,11 +258,13 @@ and push the pinion onto its shaft. Both gears then sit on round stubs.
 - A printed worm wears. Grease it, and keep the load light.
 - Each joint is closed: the knuckle sits between the next link's two cheeks
   and the pin passes through all three, so a link cannot slide off its pin,
-  and the pin is loaded on both sides of the knuckle. The pin itself is held
-  only by its press fit in the knuckle, and by the housing's grooves while it
-  is inside them. If a pin pushes in too easily, lower `pin_grip` or add a
-  drop of glue in the knuckle. The console warns if `t_roof` leaves the top
-  cheek too thin, or if the knuckle is too small for the bottom one.
+  and the pin is loaded on both sides of the knuckle. A steel pin is held by
+  its press fit in the knuckle (`pin_grip`), a printed pin by its snap ridge
+  (`pin_ridge`), and both by the housing's grooves while they are inside
+  them. If a steel pin pushes in too easily, lower `pin_grip` or add a drop
+  of glue in the knuckle. The console warns if `t_roof` leaves the top cheek
+  too thin, if the knuckle is too small for the bottom one, or if the middle
+  of the pin does not fall inside the knuckle.
 - `fit`, `pin_free` and `pin_grip` depend on your printer. Print two A links
   and two B links first, pin them, and check they zip and bend freely before
   printing the rest. Every bit of play in the joints shows up as lean at the

@@ -124,8 +124,10 @@ fit = 0.2; // [0.05:0.01:0.5]
 pin_free = 0.35; // [0.1:0.01:0.8]
 // Extra on the hole that grips the pin (the knuckle; make negative for a tighter press)
 pin_grip = 0.05; // [-0.2:0.01:0.3]
-// Added to the diameter of printed pins (plate_pins); negative makes them thinner
-printed_pin_fit = 0; // [-0.3:0.01:0.3]
+// Diameter of printed pins (plate_pins) as a percentage of pin_d. Small holes print undersize, so a printed pin has to be thinner than the hole it is drawn for.
+printed_pin_percent = 90; // [75:1:105]
+// Height of the snap ridge on each side of a printed pin at mid length. It clicks into a groove of matching depth inside the knuckle, which holds the pin centred. 0 for a plain pin and no groove.
+pin_ridge = 0.25; // [0:0.05:0.5]
 // Clearance along the pin between one link's knuckle and the next link's cheeks, above and below it
 layer_gap = 0.25; // [0.1:0.01:0.6]
 // Clearance of the sprocket seat around the knuckle (absorbs the polygon effect)

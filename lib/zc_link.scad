@@ -259,6 +259,7 @@ module link(kind = "A") {
         // pin holes: grips in the knuckle, turns in the two cheeks
         translate([0, P, -1]) cylinder(d = pin_d + pin_grip, h = W + 2);
         translate([0, 0, -1]) cylinder(d = pin_d + pin_free, h = W + 2);
+        if (snap_on) translate([0, P, snap_z]) snap_groove();
         // id dimples on the roof face: one for A, two for B
         for (i = [0:(kind == "A" ? 0 : 1)])
             translate([xf - 3, P / 2 - 2 + 4 * i, W - 0.5]) cylinder(d = 2, h = 1);
@@ -274,14 +275,85 @@ module pin() { translate([0, 0, -pin_stick]) cylinder(d = pin_d, h = pin_len); }
 // on the bed so the layers run along it (a pin printed standing up snaps
 // between layers), on a flat cut where the round would lean out past 45
 // degrees.  Both ends are chamfered to start in the holes and run in the grooves.
-pinp_r    = (pin_d + printed_pin_fit) / 2;
+//
+// A printed hole comes out smaller than drawn and a printed pin a little
+// fatter, so the pin is drawn thinner than the hole (printed_pin_percent) and
+// slides in.  What holds it is the snap: a low ridge on each side of the pin
+// at mid length, and a groove round the inside of the knuckle's hole at mid
+// width of the link.  The pin clicks in with the same length showing at both
+// ends.  The ridge is wider than the holes it has to pass through on the way,
+// so a slot through the middle of the pin lets its two sides spring together.
+pinp_r    = pin_d * printed_pin_percent / 200;
 pinp_flat = pinp_r * (1 - cos(45));         // what the flat takes off the round
 pinp_ch   = min(0.5, pinp_r / 3);
+
+snap_on    = pin_ridge > 0;
+snap_h     = pin_ridge;
+snap_crest = 0.8;                           // length of the ridge's flat top
+snap_ramp  = snap_h / tan(30);              // each end is a 30 degree ramp, so it pushes in and out by hand
+snap_len   = snap_crest + 2 * snap_ramp;
+snap_lo    = 25;                            // the ridge starts this far below the pin's widest line, in degrees,
+snap_hi    = 35;                            // and stops this far above it
+snap_z     = W / 2;                         // the middle of the pin is at mid width of the link
+snap_hole_r   = (pin_d + pin_grip) / 2;
+snap_groove_r = max(snap_hole_r, pinp_r) + snap_h + 0.15;
+snap_groove_g = snap_groove_r - snap_hole_r;        // depth of the groove
+snap_groove_m = snap_len + 0.4;                     // length of its mouth, at the wall of the hole: the ridge and 0.2 mm each way
+// The slot is long, so that the two sides bend easily and far less than would
+// mark them, and it ends inside the cheeks, well clear of both planes where a
+// cheek meets the knuckle.
+snap_slot_w   = max(0.8, 2 * pinp_r / 3);
+snap_slot_l   = max(snap_len + 2, min(11 * pinp_r, W - 7.5));
+// the knuckle has plastic all round the groove between these heights
+snap_floor = sqrt(pow(snap_groove_r, 2) + bite_r * bite_r + 2 * snap_groove_r * bite_r * cos((360 - knuckle_a0) / 2)) + 0.6;
+snap_ceil  = a_cen1 + cone_r - max(cone_top, snap_groove_r + 0.8);
+snap_fits  = snap_z - snap_groove_m / 2 >= snap_floor && snap_z + snap_groove_m / 2 <= snap_ceil;
+
+// The groove, about the pin's axis and centred on z = 0.  Its two ends slope
+// at 45 degrees, so the upper one prints without support.
+module snap_groove() {
+    m  = snap_groove_m / 2;
+    r0 = snap_hole_r - 0.02;
+    g  = snap_groove_r - r0;
+    rotate_extrude($fn = 48)
+        polygon([[0, -m], [r0, -m], [snap_groove_r, -m + g], [snap_groove_r, m - g], [r0, m], [0, m]]);
+}
+
+// The ridge, about the pin's axis (along X) at mid length.  It is only on the
+// two sides of the pin as it lies on the bed, where the slot lets it give, and
+// its underside rises at 45 degrees from the pin so that it prints.
+module pin_snap_ridge() {
+    R  = pinp_r + snap_h;
+    y0 = pinp_r * cos(snap_lo);
+    z0 = -pinp_r * sin(snap_lo);
+    zt = pinp_r * sin(snap_hi);
+    translate([pin_len / 2, 0, 0]) intersection() {
+        rotate([0, 90, 0]) rotate_extrude($fn = 64)
+            polygon([[0, -snap_len / 2], [pinp_r, -snap_len / 2], [R, -snap_crest / 2],
+                     [R, snap_crest / 2], [pinp_r, snap_len / 2], [0, snap_len / 2]]);
+        rotate([90, 0, 90]) linear_extrude(snap_len + 1, center = true)
+            for (s = [-1, 1]) scale([s, 1])
+                polygon([[0, z0], [y0, z0], [y0 + zt - z0, zt], [0, zt]]);
+    }
+}
+
+module pin_snap_slot() {
+    translate([pin_len / 2, 0, -pinp_r - 1]) hull()
+        for (s = [-1, 1]) translate([s * (snap_slot_l - snap_slot_w) / 2, 0, 0])
+            cylinder(d = snap_slot_w, h = 2 * pinp_r + 2, $fn = 24);
+}
+
 module pin_printed() {
     translate([0, 0, pinp_r - pinp_flat]) intersection() {
-        rotate([0, 90, 0]) rotate_extrude($fn = 48)
-            polygon([[0, 0], [pinp_r - pinp_ch, 0], [pinp_r, pinp_ch],
-                     [pinp_r, pin_len - pinp_ch], [pinp_r - pinp_ch, pin_len], [0, pin_len]]);
-        translate([-1, -pinp_r - 1, pinp_flat - pinp_r]) cube([pin_len + 2, 2 * pinp_r + 2, 2 * pinp_r]);
+        difference() {
+            union() {
+                rotate([0, 90, 0]) rotate_extrude($fn = 48)
+                    polygon([[0, 0], [pinp_r - pinp_ch, 0], [pinp_r, pinp_ch],
+                             [pinp_r, pin_len - pinp_ch], [pinp_r - pinp_ch, pin_len], [0, pin_len]]);
+                if (snap_on) pin_snap_ridge();
+            }
+            if (snap_on) pin_snap_slot();
+        }
+        translate([-1, -pinp_r - 2, pinp_flat - pinp_r]) cube([pin_len + 2, 2 * pinp_r + 4, 2 * pinp_r]);
     }
 }

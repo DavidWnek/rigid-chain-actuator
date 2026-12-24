@@ -139,7 +139,7 @@ module zc_report() {
     echo(str("=== ZIP CHAIN ACTUATOR ==="));
     echo(str("travel: ", round(travel), " mm   (column top from ", round(ext_min), " to ", round(ext_max), " mm above the sprocket line)"));
     echo(str("links: ", links_per_chain, " x link A + ", links_per_chain, " x link B (mirror image)"));
-    echo(str("pins: ", pins_needed, " x ", pin_d, " mm dia x ", pin_len, " mm long (dowel pins or cut rod, or print plate_pins)"));
+    echo(str("pins: ", pins_needed, " x ", pin_d, " mm dia x ", pin_len, " mm long (dowel pins or cut rod, or print plate_pins: ", r2(2 * pinp_r), " mm dia", snap_on ? str(", ", r2(2 * (pinp_r + snap_h)), " mm across the snap ridge") : "", ")"));
     echo(str("bolts: 6 x M", bolt_d, " x ", ceil((3 * plate_t + cover_off + W + 2 * side_clear + 4) / 5) * 5, " + ", coil ? 13 : 3, " x M", bolt_d, " x ", ceil((2 * plate_t + W + 2 * side_clear + 4) / 5) * 5, ", with nuts.  Motor: 4 x M3 x 8",
              worm_drive ? ".  Gearbox: 4 x M3 x 12" : ""));
     echo(str("column: about ", w + 2 * r_e, " x ", W, " mm in section"));
@@ -179,6 +179,8 @@ module zc_report() {
         echo("WARNING: centre layer is thin. Raise chain_gap.");
     if (cheek_t < 3)
         echo(str("WARNING: the cheek round the lower pin is only ", r1(cheek_t), " mm thick at the pin, because its underside is cut back at 45 degrees to print without support. Raise t_roof to ", ceil(pin_reach + 4 - layer_gap), " or more."));
+    if (snap_on && !snap_fits)
+        echo(str("WARNING: the middle of the pin (", r1(snap_z), " mm up the link) is not inside the knuckle, which has room for the pin's groove only from ", r1(snap_floor), " to ", r1(snap_ceil), " mm. Change t_hook, t_center or t_roof so that half the link's width falls in the centre layer, or set pin_ridge to 0."));
     if (eye_wall < 1)
         echo(str("WARNING: the bottom cheek has only ", r1(eye_wall), " mm of plastic round the pin. Raise knuckle_r or lower pin_d."));
     if (knuckle_full < 3)
