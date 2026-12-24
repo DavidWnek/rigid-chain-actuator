@@ -286,7 +286,7 @@ def design_info(exe, extra):
 
 def plate_list(info):
     """Every plate with a shape worth slicing.  The enclosure's panels are flat sheets."""
-    parts = ["link_A", "cap", "top", "sprocket", "gear"]
+    parts = ["link_A", "pin", "cap", "top", "sprocket", "gear"]
     parts += ["worm", "worm_wheel", "gearbox"] if info.get("worm") else ["pinion"]
     parts += ["side_drive", "side_plain", "cover"]
     parts += ["magazine"] if info.get("coil") else ["rail"]

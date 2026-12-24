@@ -14,7 +14,7 @@ rm -f stl/.report.echo
 value() { echo "$info" | sed -n "s/.* $1=\([0-9]*\).*/\1/p"; }
 [ -n "$info" ] || { echo "OpenSCAD could not evaluate the design"; exit 1; }
 
-parts="link_A link_B links_A links_B sprocket gear"
+parts="link_A link_B links_A links_B pin pins sprocket gear"
 if [ "$(value worm)" = 1 ]; then parts="$parts worm worm_wheel gearbox"; else parts="$parts pinion"; fi
 parts="$parts side_drive side_plain cover cap top"
 # the stored chain needs either magazine plates or rails, depending on "storage"

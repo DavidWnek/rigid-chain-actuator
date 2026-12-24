@@ -26,6 +26,7 @@ a_roof0 = a_cen1 + layer_gap;
 W       = a_roof0 + t_roof;        // overall link width
 a_mid   = (a_cen0 + a_cen1) / 2;   // plane the sprocket runs in
 pin_len = W + 2 * pin_stick;
+pins_needed = 2 * links_per_chain + 3;   // one per link, two in the cap, one through the top plate
 
 // sprocket
 N   = sprocket_teeth;
@@ -138,7 +139,7 @@ module zc_report() {
     echo(str("=== ZIP CHAIN ACTUATOR ==="));
     echo(str("travel: ", round(travel), " mm   (column top from ", round(ext_min), " to ", round(ext_max), " mm above the sprocket line)"));
     echo(str("links: ", links_per_chain, " x link A + ", links_per_chain, " x link B (mirror image)"));
-    echo(str("pins: ", 2 * links_per_chain + 3, " x ", pin_d, " mm dia x ", pin_len, " mm long"));
+    echo(str("pins: ", pins_needed, " x ", pin_d, " mm dia x ", pin_len, " mm long (dowel pins or cut rod, or print plate_pins)"));
     echo(str("bolts: 6 x M", bolt_d, " x ", ceil((3 * plate_t + cover_off + W + 2 * side_clear + 4) / 5) * 5, " + ", coil ? 13 : 3, " x M", bolt_d, " x ", ceil((2 * plate_t + W + 2 * side_clear + 4) / 5) * 5, ", with nuts.  Motor: 4 x M3 x 8",
              worm_drive ? ".  Gearbox: 4 x M3 x 12" : ""));
     echo(str("column: about ", w + 2 * r_e, " x ", W, " mm in section"));

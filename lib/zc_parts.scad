@@ -168,6 +168,22 @@ module links_plate(kind) {
             { if (kind == "A") link_A(); else translate([Ro - r_e, 0, 0]) link_B(); }
 }
 
+// Every pin the design needs and a few spare, in a block as near square as the bed allows.
+pins_spare = 4;
+pin_dx     = pin_len + 3;
+pin_dy     = 2 * pinp_r + 3;
+pins_nx    = max(1, floor((bed_x + 3) / pin_dx));
+pins_ny    = max(1, floor((bed_y + 3) / pin_dy));
+pins_count = min(pins_needed + pins_spare, pins_nx * pins_ny);
+pins_cols  = min(pins_nx, max(ceil(pins_count / pins_ny), round(sqrt(pins_count * pin_dy / pin_dx))));
+module pins_plate() {
+    echo(pins_count >= pins_needed
+        ? str("this plate holds ", pins_count, " pins: the ", pins_needed, " needed and ", pins_count - pins_needed, " spare")
+        : str("this plate holds ", pins_count, " of the ", pins_needed, " pins needed (bed fits ", pins_nx * pins_ny, ")"));
+    for (i = [0:pins_count - 1])
+        translate([(i % pins_cols) * pin_dx, floor(i / pins_cols) * pin_dy, 0]) pin_printed();
+}
+
 // ---- hooks for the browser version (web/) -----------------------------------
 // The page renders each part once, in place, and moves the copies itself, so
 // it needs the parts one at a time and the numbers that place them.
@@ -209,7 +225,9 @@ module web_meta() {
                           len(enc_join_lens), len(enc_corner_lens), enc_n_foot, len(enc_roof_plain) > 0 ? enc_roof_plain[0] : -1, len(enc_roof_plain),
                           // 38: things to look at: the coil's centre, and the box
                           coil ? mag_C[0] : 0, coil ? mag_C[1] : 0, coil ? mag_rout + Ro : 0,
-                          enc_on ? enc_XO : 0, enc_on ? enc_YB : 0, enc_on ? enc_YF : 0, enc_on ? enc_top : 0]));
+                          enc_on ? enc_XO : 0, enc_on ? enc_YB : 0, enc_on ? enc_YF : 0, enc_on ? enc_top : 0,
+                          // 45: printed pins: how many the design needs, and how many are on the plate
+                          pins_needed, pins_count]));
     echo(str("ZC|slots|", enc_on ? enc_roof_slots : []));
     echo(str("ZC|path|", [for (s = [0:-1:s_lo]) path_A(s)]));
 }
@@ -223,6 +241,8 @@ module zc_main() {
     else if (part == "plate_link_B") link_B();
     else if (part == "plate_links_A") links_plate("A");
     else if (part == "plate_links_B") links_plate("B");
+    else if (part == "plate_pin") pin_printed();
+    else if (part == "plate_pins") pins_plate();
     else if (part == "plate_sprocket") sprocket();
     else if (part == "plate_gear") gear_shaft(key_rot());
     else if (part == "plate_pinion") pinion();

@@ -133,6 +133,7 @@ side plates with dovetails and bolt together through half-height spacers.
 | Part | Qty | How it sits on the bed |
 |---|---|---|
 | `plate_links_A` / `plate_links_B` | 30 links each | as exported, hook layer down |
+| `plate_pins` (instead of steel pins) | 1 plate | the 63 pins and 4 spare, lying down on their flats |
 | `plate_cap` | 1 | as exported |
 | `plate_top` | 1 | as exported: top face down, boss up |
 | `plate_sprocket` | 2 | as exported: toothed disc down, hub up |
@@ -173,6 +174,14 @@ Hardware: 3 mm pins (dowel pins or cut rod) at the length the console prints,
 M4 bolts and nuts, a NEMA 17 stepper with a 5 mm D shaft, four M3 x 8 screws
 for the motor and four M3 x 12 for the gearbox, and wood screws to fix the
 unit and the enclosure's feet to a board.
+
+The pins can be printed instead of bought. `plate_pins` is the full set with
+four spare. Each pin lies on the bed, so the layers run along it, on a small
+flat that lets it print without support. Printed pins are far weaker than
+steel, so use them only for a light load. `printed_pin_fit` makes them thicker
+or thinner without changing the holes: print one (`plate_pin`), try it in a
+link, and adjust until it presses firmly into the knuckle and the next link's
+cheek still turns on it.
 
 ## Putting it together
 

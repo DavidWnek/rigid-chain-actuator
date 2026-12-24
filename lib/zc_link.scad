@@ -212,3 +212,19 @@ module link_A() { link("A"); }
 module link_B() { mirror([1, 0, 0]) link("B"); }
 
 module pin() { translate([0, 0, -pin_stick]) cylinder(d = pin_d, h = pin_len); }
+
+// A pin to print instead of buying dowel pins, modelled as printed.  It lies
+// on the bed so the layers run along it (a pin printed standing up snaps
+// between layers), on a flat cut where the round would lean out past 45
+// degrees.  Both ends are chamfered to start in the holes and run in the grooves.
+pinp_r    = (pin_d + printed_pin_fit) / 2;
+pinp_flat = pinp_r * (1 - cos(45));         // what the flat takes off the round
+pinp_ch   = min(0.5, pinp_r / 3);
+module pin_printed() {
+    translate([0, 0, pinp_r - pinp_flat]) intersection() {
+        rotate([0, 90, 0]) rotate_extrude($fn = 48)
+            polygon([[0, 0], [pinp_r - pinp_ch, 0], [pinp_r, pinp_ch],
+                     [pinp_r, pin_len - pinp_ch], [pinp_r - pinp_ch, pin_len], [0, pin_len]]);
+        translate([-1, -pinp_r - 1, pinp_flat - pinp_r]) cube([pin_len + 2, 2 * pinp_r + 2, 2 * pinp_r]);
+    }
+}

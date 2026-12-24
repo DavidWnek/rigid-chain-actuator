@@ -113,7 +113,7 @@ function makeKinematics(dims, path) {
     cax, mx, mz, coil, rails, globeD, capH, floorZ, magW, magH,
     worm, wormT, wormPhase, wormY, wormZ,
     enc, encSide, encEnd, encJoins, encCorners, encFeet, roofPlain, roofPlainN,
-    coilX, coilZ, coilR] = dims;
+    coilX, coilZ, coilR, /* 41 to 44, the enclosure's box, are not used here */ , , , , pinsNeeded, pinsPlate] = dims;
 
   // pin path of chain A: straight up the column for s >= 0, a table below that
   const pathA = (s) => {
@@ -150,6 +150,7 @@ function makeKinematics(dims, path) {
     P, w, W, pinD, pinLen, links, extMin, extMax, Rp, N, coil: coil > 0, rails, globeD, capH, floorZ, magW, magH, cax, mx, mz,
     worm: worm > 0, wormY, wormZ, coilX, coilZ, coilR,
     enc: enc > 0, encSide, encEnd, encJoins, encCorners, encFeet, roofPlain, roofPlainN, roofSlots: [],
+    pinsNeeded, pinsPlate,
     pose(e) {
       const ssA = chainS(e), ssB = chainS(e + P / 2);
       const pinsA = ssA.map(pathA), pinsB = ssB.map(pathA);
@@ -547,6 +548,7 @@ function fileList(k) {
   const list = [
     ['links_A', `A links, a bed full (${k.links} needed)`], ['links_B', `B links, a bed full (${k.links} needed)`],
     ['link_A', 'one A link'], ['link_B', 'one B link'],
+    ['pins', `printed pins × ${k.pinsPlate} (${k.pinsNeeded} needed), in place of steel pins`], ['pin', 'one printed pin'],
     ['sprocket', 'sprocket × 2'], ['gear', 'gear and shaft × 2'],
   ];
   if (k.worm) list.push(['worm', 'worm (print standing up)'], ['worm_wheel', 'worm wheel'], ['gearbox', 'gearbox case']);
