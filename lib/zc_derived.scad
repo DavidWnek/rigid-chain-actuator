@@ -134,7 +134,7 @@ function r2(v) = round(v * 100) / 100;
 function g_of(mm3) = round(mm3 * 1.24 / 1000 / 10) * 10;      // grams of PLA, to the nearest 10
 module zc_report() {
     m3 = worm_drive ? 8 : 4;
-    echo(str("pitch=", P, " check_base=", check_base, " ext_min=", ext_min, " coil=", coil ? 1 : 0, " worm=", worm_drive ? 1 : 0, " enc=", enc_on ? 1 : 0,
+    echo(str("pitch=", P, " check_base=", check_base, " ext_min=", ext_min, " coil=", coil ? 1 : 0, " worm=", worm_drive ? 1 : 0, " knob=", knob_on ? 1 : 0, " enc=", enc_on ? 1 : 0,
              " roof_tiles=", enc_on ? enc_roof_n : 0, " joins=", enc_on ? len(enc_join_lens) : 0, " "));
     echo(str("=== ZIP CHAIN ACTUATOR ==="));
     echo(str("travel: ", round(travel), " mm   (column top from ", round(ext_min), " to ", round(ext_max), " mm above the sprocket line)"));

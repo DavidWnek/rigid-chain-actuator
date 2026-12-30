@@ -78,7 +78,7 @@ diameter and `top_hole_d` for the holes.
 | One motor turn lifts | 5 mm | 35 mm |
 | Motor off | the column should stay where it is | the load can run it back down |
 | Motor | lies flat along the housing | stands out from the cover |
-| Extra parts | worm, worm wheel, gearbox case | pinion |
+| Extra parts | worm, worm wheel, gearbox case, thumb knob | pinion |
 
 The worm gearbox is sized from the rest of the design: it uses the same tooth
 size as the two gears that keep the sprockets in step, and the worm is as
@@ -140,6 +140,7 @@ side plates with dovetails and bolt together through half-height spacers.
 | `plate_gear` | 2 | gear down, shaft up |
 | `plate_worm` | 1 | as exported: standing on its plain end, bore up, with a brim |
 | `plate_worm_wheel` | 1 | wheel down, shaft up |
+| `plate_knob` | 1 | knob down, shaft up |
 | `plate_gearbox` | 1 | as exported, open side up |
 | `plate_side_drive`, `plate_side_plain`, `plate_cover` | 1 each | outer face down |
 | `plate_magazine`, `plate_magazine_mirror` | 2 each | outer face down, groove up (163 x 190 mm) |
@@ -211,7 +212,9 @@ groove. The groove does no harm with steel pins.
 2. Build the gearbox on the cover. Push the worm onto the motor shaft and feed
    it through the large hole in the end of the case until its tip sits in the
    far wall. Fix the motor with four M3 x 8 screws from inside the case; the
-   holes in the far wall let a hex key reach them. Push the worm wheel's shaft
+   holes in the far wall let a hex key reach them. Push the thumb knob's
+   hexagonal shaft through the small hole in the far wall into the end of the
+   worm; a drop of glue in the socket keeps it there. Push the worm wheel's shaft
    through the cover from its outer face, lower the case over the wheel (the
    worm turns to let the teeth in), and drive four M3 x 12 screws through the
    cover into the case.
@@ -256,6 +259,12 @@ and push the pinion onto its shaft. Both gears then sit on round stubs.
   the motor off. The pinion drive will not. Neither has end stops, so set
   travel limits in whatever drives the stepper.
 - A printed worm wears. Grease it, and keep the load light.
+- The thumb knob on the far end of the worm winds the column by hand: one
+  turn moves it as far as one motor turn (5 mm with the defaults), so full
+  travel is a lot of turns. Turn it only with the motor's driver switched
+  off, or the motor will fight you. It turns with the worm when the motor
+  runs, so keep fingers and cables clear. It sits inside the enclosure;
+  `worm_knob` leaves it out.
 - Each joint is closed: the knuckle sits between the next link's two cheeks
   and the pin passes through all three, so a link cannot slide off its pin,
   and the pin is loaded on both sides of the knuckle. A steel pin is held by

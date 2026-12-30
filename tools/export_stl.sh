@@ -16,6 +16,7 @@ value() { echo "$info" | sed -n "s/.* $1=\([0-9]*\).*/\1/p"; }
 
 parts="link_A link_B links_A links_B pin pins sprocket gear"
 if [ "$(value worm)" = 1 ]; then parts="$parts worm worm_wheel gearbox"; else parts="$parts pinion"; fi
+[ "$(value knob)" = 1 ] && parts="$parts knob"
 parts="$parts side_drive side_plain cover cap top"
 # the stored chain needs either magazine plates or rails, depending on "storage"
 if [ "$(value coil)" = 1 ]; then parts="$parts magazine magazine_mirror"; else parts="$parts rail"; fi

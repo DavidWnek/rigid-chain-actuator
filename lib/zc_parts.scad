@@ -34,6 +34,7 @@ module gears(e) {
     if (worm_drive) {
         color("#c9a227") wheel_placed(tau_A(e));
         color("#d9534f") worm_placed(tau_W(e));
+        if (knob_on) color("#e8b84a") knob_placed(tau_W(e));
     } else color("#d9534f") pinion_placed(tau_P(e));
 }
 module cap_placed(e) {
@@ -127,6 +128,10 @@ module check_fit(e) {
     if ((check_what == "all" || check_what == "worm") && worm_drive) {
         intersection() { worm_placed(tau_W(e)); wheel_placed(tau_A(e)); }
         intersection() { worm_placed(tau_W(e)); gearbox_solid(); }
+        if (knob_on) {
+            intersection() { knob_placed(tau_W(e)); union() { gearbox_solid(); housing_solid(); for (sx = [-1, 1]) for (f = [true, false]) mag_placed(f, sx); } }
+            if (enc_on) intersection() { knob_placed(tau_W(e)); union() { enc_near(); enc_rest(); } }
+        }
         intersection() { wheel_placed(tau_A(e)); union() { gearbox_solid(); housing_solid(); gear_placed(1, tau_A(e)); gear_placed(-1, tau_B(e)); } }
         intersection() { gearbox_solid(); union() { housing_solid(); gear_placed(1, tau_A(e)); gear_placed(-1, tau_B(e)); for (sx = [-1, 1]) mag_placed(true, sx); } }
         intersection() { place_gearbox() gearbox(); motor_placed(false); }
@@ -195,6 +200,7 @@ module web_part(name) {
     else if (name == "gear") gear_placed(1, 0);
     else if (name == "pinion") pinion_placed(0);
     else if (name == "worm") worm_placed(0);
+    else if (name == "knob") { if (knob_on) knob_placed(0); }
     else if (name == "wheel") wheel_placed(0);
     else if (name == "gearbox") place_gearbox() gearbox();
     else if (name == "drive") place_drive_plate() plate_drive();
@@ -227,7 +233,9 @@ module web_meta() {
                           coil ? mag_C[0] : 0, coil ? mag_C[1] : 0, coil ? mag_rout + Ro : 0,
                           enc_on ? enc_XO : 0, enc_on ? enc_YB : 0, enc_on ? enc_YF : 0, enc_on ? enc_top : 0,
                           // 45: printed pins: how many the design needs, and how many are on the plate
-                          pins_needed, pins_count]));
+                          pins_needed, pins_count,
+                          // 47: the thumb knob on the worm
+                          knob_on ? 1 : 0]));
     echo(str("ZC|slots|", enc_on ? enc_roof_slots : []));
     echo(str("ZC|path|", [for (s = [0:-1:s_lo]) path_A(s)]));
 }
@@ -248,6 +256,7 @@ module zc_main() {
     else if (part == "plate_pinion") pinion();
     else if (part == "plate_worm") worm();
     else if (part == "plate_worm_wheel") worm_wheel();
+    else if (part == "plate_knob") knob();
     else if (part == "plate_gearbox") gearbox();
     else if (part == "plate_side_drive") plate_drive();
     else if (part == "plate_side_plain") plate_plain();

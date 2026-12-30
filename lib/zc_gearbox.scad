@@ -8,6 +8,11 @@
 //  the motor.  Its far end stands in a blind pocket in the far wall and pushes
 //  on the bottom of it, so the motor's own bearings carry no thrust.
 //
+//  A thumb knob outside the far wall turns the worm by hand.  Its hexagonal
+//  shaft passes through a hole in the bottom of the pocket into a socket in
+//  the end of the worm.  The worm still pushes on the ring of pocket left
+//  round that hole, so the knob carries no thrust.
+//
 //  Case model, like the plates:  x = global X,  y = global Z (up),
 //  z = 0 on the outer face (the bed), rising towards the cover.
 // ---------------------------------------------------------------------------
@@ -39,7 +44,12 @@ gb_low   = -worm_a - nema / 2 - 5.5 - gb_post_d / 2;     // lowest point of the 
 // The worm, along its own axis from the far end.  It is modelled as printed:
 // standing on the flat end that takes the thrust, bore upwards.
 worm_j    = worm_root;                    // journal in the far wall: the root of the thread carried on
-worm_seat = gb_wall - 1.5;                // depth of the pocket it stands in
+knob_on   = worm_drive && worm_knob;
+worm_seat = gb_wall - (knob_on ? 2 : 1.5);  // depth of the pocket it stands in
+knob_af   = min(6, worm_root - 4);        // the knob's hexagonal shaft, across flats
+knob_d    = 26;
+knob_h    = 8;
+knob_gap  = 0.6;                          // between the knob and the wall
 worm_zs   = gb_wall - motor_boss + 1;     // neck, through the motor wall
 worm_x0   = motor_face_x - motor_boss - 0.3;    // global X of the worm's motor end, with a little end float
 worm_xt   = gb_xf - worm_seat;            // and of its far end, hard against the bottom of the pocket
@@ -47,6 +57,8 @@ worm_len  = worm_x0 - worm_xt;
 worm_z0   = worm_seat + 0.5;              // the thread starts just clear of the far wall
 worm_tl   = worm_len - worm_zs - worm_z0; // thread
 worm_bore = motor_shaft_len - motor_boss + 1;   // depth of the hole for the motor shaft
+knob_sock = max(4, min(10, worm_len - worm_bore - 2));   // depth of the knob's socket in the worm, short of the motor's hole
+knob_shaft = knob_gap + gb_wall - worm_seat + knob_sock - 0.6;
 
 module worm() {
     difference() {
@@ -62,11 +74,32 @@ module worm() {
             translate([0, 0, worm_len - worm_zs - eps]) cylinder(d = worm_root, h = worm_zs + eps);
         }
         translate([0, 0, worm_len - worm_bore]) linear_extrude(worm_bore + 1) motor_bore_2d();
+        if (knob_on) translate([0, 0, -1]) linear_extrude(knob_sock + 1) hex_2d(knob_af + 0.25);
         // a small chamfer keeps the first layer's squash out of the pocket
         difference() {
             translate([0, 0, -eps]) cylinder(d = worm_j + 2, h = 0.5);
             translate([0, 0, -2 * eps]) cylinder(d1 = worm_j - 1, d2 = worm_j + 0.2, h = 0.6);
         }
+    }
+}
+
+// Thumb knob, printed face down with its shaft upwards.  The shaft pushes
+// into the worm; a drop of glue makes it permanent.
+module knob() {
+    n = 10;
+    difference() {
+        union() {
+            hull() {
+                translate([0, 0, 1]) cylinder(d = knob_d, h = knob_h - 2, $fn = 72);
+                cylinder(d = knob_d - 2, h = knob_h, $fn = 72);
+            }
+            linear_extrude(knob_h + knob_shaft - 0.6) hex_2d(knob_af);
+            translate([0, 0, knob_h + knob_shaft - 0.6 - eps]) linear_extrude(0.6, scale = (knob_af - 1) / knob_af) hex_2d(knob_af);
+        }
+        // finger scallops round the rim
+        for (i = [0:n - 1]) rotate(i * 360 / n) translate([knob_d / 2 + 1.6, 0, -1]) cylinder(d = 6, h = knob_h + 2, $fn = 32);
+        // a dimple to show it turning
+        translate([knob_d / 2 - 6.5, 0, -0.01]) cylinder(d1 = 3.4, d2 = 2.2, h = 0.6, $fn = 24);
     }
 }
 
@@ -122,6 +155,7 @@ module gearbox() {
         }
         // far wall: a blind pocket for the end of the worm, and holes to reach the motor screws with a hex key
         translate([gb_xf - worm_seat, -worm_a, gb_zw]) rotate([0, 90, 0]) linear_extrude(worm_seat + 1) teardrop_2d(worm_j + 0.35, 90);
+        if (knob_on) translate([gb_xf - gb_wall - 1, -worm_a, gb_zw]) rotate([0, 90, 0]) linear_extrude(gb_wall + 2) teardrop_2d(knob_af / cos(30) + 0.6, 90);
         translate([gb_xf - gb_wall - 1, -worm_a, gb_zw]) rotate([0, 90, 0]) linear_extrude(gb_wall + 2)
             for (a = [-1, 1], b = [-1, 1]) translate([a * nema_screw, b * nema_screw]) teardrop_2d(5, 90);
         // pilot holes for the screws that come through the cover
@@ -133,6 +167,7 @@ module gearbox() {
 module place_gearbox()   { translate([0, gb_front, 0]) rotate([90, 0, 0]) children(); }
 // rot turns the worm about its axis, seen from the motor end as before
 module worm_placed(rot)  { translate([worm_xt, Yw, -worm_a]) rotate([0, 90, 0]) rotate(-rot) worm(); }
+module knob_placed(rot)  { translate([gb_xf - gb_wall - knob_gap - knob_h, Yw, -worm_a]) rotate([0, 90, 0]) rotate(-rot) knob(); }
 module wheel_placed(rot) { translate([CA[0], Yw + wheel_w / 2, 0]) rotate([90, 0, 0]) rotate(rot) worm_wheel(); }
 module motor_placed(shaft = true) {
     if (worm_drive) translate([motor_face_x, Yw, -worm_a]) rotate([0, 90, 0]) nema17_dummy(shaft);

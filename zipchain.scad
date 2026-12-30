@@ -19,7 +19,7 @@
 
 /* [View] */
 // What to show or export
-part = "assembly"; // [assembly, zip_detail, link_pair, check_fit, plate_link_A, plate_link_B, plate_links_A, plate_links_B, plate_pin, plate_pins, plate_sprocket, plate_gear, plate_pinion, plate_worm, plate_worm_wheel, plate_gearbox, plate_side_drive, plate_side_plain, plate_cover, plate_cap, plate_top, plate_magazine, plate_magazine_mirror, plate_rail, plate_enc_side, plate_enc_end, plate_enc_roof, plate_enc_corners, plate_enc_joins, plate_enc_feet]
+part = "assembly"; // [assembly, zip_detail, link_pair, check_fit, plate_link_A, plate_link_B, plate_links_A, plate_links_B, plate_pin, plate_pins, plate_sprocket, plate_gear, plate_pinion, plate_worm, plate_worm_wheel, plate_knob, plate_gearbox, plate_side_drive, plate_side_plain, plate_cover, plate_cap, plate_top, plate_magazine, plate_magazine_mirror, plate_rail, plate_enc_side, plate_enc_end, plate_enc_roof, plate_enc_corners, plate_enc_joins, plate_enc_feet]
 // Column extension, 0 = fully down, 1 = fully up
 extend = 0.6; // [0:0.01:1]
 // Drive "extend" from the animation clock instead (View > Animate)
@@ -86,6 +86,8 @@ hook_rise = 5; // [2:0.5:10]
 drive = "worm"; // [worm, pinion]
 // Teeth on the worm wheel. This is the reduction: one motor turn moves the wheel one tooth.
 worm_teeth = 30; // [16:1:60]
+// A thumb knob on the far end of the worm, outside the gearbox, to wind the column by hand with the motor off
+worm_knob = true;
 // Teeth on each chain sprocket (6 is compact, 8 runs smoother)
 sprocket_teeth = 6; // [5:1:12]
 // Target module (tooth size) for the two gears that sync the sprockets

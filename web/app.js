@@ -113,7 +113,7 @@ function makeKinematics(dims, path) {
     cax, mx, mz, coil, rails, globeD, capH, floorZ, magW, magH,
     worm, wormT, wormPhase, wormY, wormZ,
     enc, encSide, encEnd, encJoins, encCorners, encFeet, roofPlain, roofPlainN,
-    coilX, coilZ, coilR, /* 41 to 44, the enclosure's box, are not used here */ , , , , pinsNeeded, pinsPlate] = dims;
+    coilX, coilZ, coilR, /* 41 to 44, the enclosure's box, are not used here */ , , , , pinsNeeded, pinsPlate, knob] = dims;
 
   // pin path of chain A: straight up the column for s >= 0, a table below that
   const pathA = (s) => {
@@ -148,7 +148,7 @@ function makeKinematics(dims, path) {
 
   return {
     P, w, W, pinD, pinLen, links, extMin, extMax, Rp, N, coil: coil > 0, rails, globeD, capH, floorZ, magW, magH, cax, mx, mz,
-    worm: worm > 0, wormY, wormZ, coilX, coilZ, coilR,
+    worm: worm > 0, knob: knob > 0, wormY, wormZ, coilX, coilZ, coilR,
     enc: enc > 0, encSide, encEnd, encJoins, encCorners, encFeet, roofPlain, roofPlainN, roofSlots: [],
     pinsNeeded, pinsPlate,
     pose(e) {
@@ -183,7 +183,7 @@ const COLORS = {
 
 // ---- the page ----------------------------------------------------------------
 
-const PART_NAMES = ['link', 'cap', 'sprocket', 'gear', 'pinion', 'worm', 'wheel', 'gearbox', 'drive', 'plain', 'cover', 'motor',
+const PART_NAMES = ['link', 'cap', 'sprocket', 'gear', 'pinion', 'worm', 'knob', 'wheel', 'gearbox', 'drive', 'plain', 'cover', 'motor',
   'store_front', 'store_back', 'enc_near', 'enc_rest'];
 // which of them a design has
 const hasPart = (k, n) =>
@@ -191,6 +191,7 @@ const hasPart = (k, n) =>
   : n === 'store_front' ? k.coil || k.rails > 0
   : n === 'pinion' ? !k.worm
   : n === 'worm' || n === 'wheel' || n === 'gearbox' ? k.worm
+  : n === 'knob' ? k.knob
   : n === 'enc_near' || n === 'enc_rest' ? k.enc
   : true;
 const VIEW_ONLY = new Set(['part', 'extend', 'animate', 'cutaway', 'show_globe', 'enc_tile']);
@@ -488,6 +489,7 @@ function drawScene() {
   if (k.worm) {
     add('wheel', spin(k.cax, 0, pose.tauA), COLORS.wheel);
     add('worm', spinX(k.wormY, k.wormZ, pose.tauW), COLORS.pinion);
+    if (k.knob) add('knob', spinX(k.wormY, k.wormZ, pose.tauW), COLORS.wheel);
     add('gearbox', I, COLORS.gearbox, state.cutaway ? 0.3 : 1);
   } else {
     add('pinion', spin(k.mx, k.mz, pose.tauP), COLORS.pinion);
@@ -552,6 +554,7 @@ function fileList(k) {
     ['sprocket', 'sprocket × 2'], ['gear', 'gear and shaft × 2'],
   ];
   if (k.worm) list.push(['worm', 'worm (print standing up)'], ['worm_wheel', 'worm wheel'], ['gearbox', 'gearbox case']);
+  if (k.knob) list.push(['knob', 'thumb knob for the worm']);
   else list.push(['pinion', 'motor pinion']);
   list.push(['side_drive', 'drive side plate'], ['side_plain', 'plain side plate'], ['cover', 'gear cover'],
     ['cap', 'cap'], ['top', 'top plate']);
