@@ -63,6 +63,8 @@ key_d     = 11.5;                             // D key diameter
 key_flat  = 1.8;                              // depth of its flat
 shaft_d   = 12.4;                             // journal through the front plate
 shaft_end = 8;                                // journal in the back plate and in the cover
+spl_n     = 6;                                // teeth on the spline that drives sync gear A from the worm wheel
+spl_fit   = 0.2;                              // air all round it in its socket
 
 // housing
 side_clear = 0.5;                             // link side to plate face

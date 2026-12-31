@@ -84,7 +84,7 @@ The worm gearbox is sized from the rest of the design: it uses the same tooth
 size as the two gears that keep the sprockets in step, and the worm is as
 thick as the motor shaft needs. The worm pushes onto the motor's D shaft and
 runs under a helical wheel, whose shaft passes through the cover and plugs
-into one of the gears with a hexagonal stub. The load pushes the worm away
+into one of the gears with a six tooth spline as wide as the shaft. The load pushes the worm away
 from the motor. Its far end stands in a pocket in the end of the case and
 pushes on the bottom of it, so the motor's bearings carry no thrust.
 
@@ -243,7 +243,7 @@ groove. The groove does no harm with steel pins.
    worm turns to let the teeth in), and drive four M3 x 12 screws through the
    cover into the case.
 3. Rest the cover on the gearbox, inside face up, and prop its ends level.
-   Drop one gear onto the wheel's hexagonal stub and the other onto the round
+   Drop one gear onto the wheel's splined end and the other onto the round
    stub, **with the two small timing holes pointing at each other**. The worm
    locks the wheel, so the first gear only goes on six ways. If its timing
    hole cannot point straight at the other gear, set the second gear so that

@@ -76,6 +76,23 @@ module gear_2d(T, m, pa = 20, bl = 0.15, ha = 1, hf = 1.25, pa2 = undef) {
 
 module hex_2d(af) { circle(d = af / cos(30), $fn = 6); }
 
+// Drive spline: the journal (shaft_d) cut back to shaft_end between its teeth,
+// so it passes through any hole the journal does.  The flanks are radial: they
+// push straight round and do not wedge the socket open, and they overlap the
+// socket by the whole tooth height, where the corners of a hexagon this size
+// overlap its socket by less than half a millimetre.  A tooth is centred on +X.
+// grow > 0 gives the socket.
+module spline_2d(grow = 0) {
+    offset(delta = grow) {
+        circle(d = shaft_end);
+        intersection() {
+            circle(d = shaft_d);
+            for (i = [0:spl_n - 1]) rotate(i * 360 / spl_n)
+                polygon([[0, 0], shaft_d * [cos(90 / spl_n), -sin(90 / spl_n)], shaft_d * [cos(90 / spl_n), sin(90 / spl_n)]]);
+        }
+    }
+}
+
 // bore that pushes onto the motor's D shaft
 module motor_bore_2d() {
     intersection() {
@@ -102,9 +119,14 @@ module gear_shaft(key_rot = 0) {
             rotate(key_rot) linear_extrude(z4) key_2d();
             cylinder(d = shaft_end, h = z5);
         }
-        // hexagonal socket: turns on the round stub of the cover, or takes the
-        // drive stub of the worm wheel
-        translate([0, 0, -1]) linear_extrude(gear_w - 1) hex_2d(shaft_end + 0.4);
+        // splined socket: takes the drive spline of the worm wheel, or turns on
+        // the round stub of the cover, which runs on the tips of its teeth
+        translate([0, 0, -1]) linear_extrude(gear_w - 1) spline_2d(spl_fit);
+        // the socket's roof faces the bed: over the tooth spaces it closes in at 45 degrees
+        translate([0, 0, gear_w - 2.01]) intersection() {
+            cylinder(d1 = shaft_d + 2 * spl_fit, d2 = shaft_end + 2 * spl_fit, h = (shaft_d - shaft_end) / 2);
+            linear_extrude(shaft_d) spline_2d(spl_fit);
+        }
         // timing mark: build with the two marks pointing at each other
         rotate(-90 / gear_T) translate([gear_m * gear_T / 2 - 1.25 * gear_m - 3, 0, -1]) cylinder(d = 2, h = z1 + 2);
         // lightening holes
@@ -124,8 +146,8 @@ module pinion() {
 }
 
 // ---- worm drive ---------------------------------------------------------------
-// A single start worm on the motor shaft turns a helical wheel that plugs into
-// sync gear A.  In the plane through the worm's axis the pair is a rack and a
+// A single start worm on the motor shaft turns a helical wheel that drives
+// sync gear A through a spline.  In the plane through the worm's axis the pair is a rack and a
 // spur gear, so the wheel uses the same involute as the other gears; its teeth
 // are twisted by the worm's lead angle.
 //

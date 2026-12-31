@@ -107,7 +107,7 @@ module knob() {
 }
 
 // Worm wheel, printed outer face down:
-//   wheel -> hub -> journal through the cover -> hexagonal stub into sync gear A
+//   wheel -> hub -> journal through the cover -> spline into sync gear A
 wheel_hub_l = Yw - wheel_w / 2 - Yc - 0.3;
 wheel_jl    = plate_t + gear_gap;
 module worm_wheel() {
@@ -120,7 +120,12 @@ module worm_wheel() {
                 gear_2d(worm_teeth, wm, w_pa_bed, 0.2, w_ha, w_hf, w_pa);
             cylinder(d = shaft_d + 5, h = z1);
             cylinder(d = shaft_d, h = z2);
-            linear_extrude(z2 + gear_w - 2.5) hex_2d(shaft_end);
+            // drive spline, with a lead-in on its last 1.3 mm
+            linear_extrude(z2 + gear_w - 3) spline_2d();
+            translate([0, 0, z2 + gear_w - 3]) intersection() {
+                linear_extrude(1.3) spline_2d();
+                cylinder(d1 = shaft_d, d2 = shaft_d - 2.6, h = 1.3);
+            }
         }
         // socket for the stub in the case
         translate([0, 0, -1]) cylinder(d = shaft_end + 0.4, h = 6);
