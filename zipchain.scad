@@ -116,6 +116,8 @@ bolt_d = 4; // [3:0.5:6]
 /* [Column guide] */
 // Add a guide that rests on top of the housing, held by sprung tongues between the side plates, with a spring loaded rub pad on the back of each chain
 column_guide = true;
+// Height of the guide above the housing, which is also the length of its rub pads. A taller guide holds the column straighter and presses harder.
+guide_height = 32; // [12:1:60]
 // How far each rub pad is pushed back by the chain. More presses harder.
 guide_preload = 0.5; // [0:0.1:1.5]
 // Thickness of the leaf spring behind each rub pad. Thicker presses much harder.

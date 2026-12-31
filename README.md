@@ -109,7 +109,8 @@ between them and take up the play the housing leaves it. The pads are long
 enough to bridge the notch at every joint.
 
 It fits the housing as it is: no other part changes. With the defaults each
-pad should press with something like 2 to 3 N, by calculation only. If the
+pad should press with something like 5 N, by calculation only. `guide_height`
+sets how tall the guide and its pads are; the press goes up with it. If the
 column drags, lower `guide_preload`; if it still rattles, raise it, or raise
 `guide_spring_t`, which stiffens the spring much faster. A smear of grease on
 the pads helps. The guide sits inside the enclosure.

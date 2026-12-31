@@ -69,7 +69,9 @@ enc_roof_plain  = [for (k = [0:enc_roof_n - 1]) if (!enc_roof_slotted(k % enc_gr
 
 // ---- lowest position of the column -----------------------------------------
 // With the enclosure on, the cap stops just above the roof and plugs the slot.
-ext_min = enc_on ? max(ext_min0, enc_top + 1 - cap_top) : ext_min0;
+// With the guide on, the top plate also has to stop above the guide.
+ext_min1 = guide_on ? max(ext_min0, guide_h + gd_h + 2 - cap_top) : ext_min0;
+ext_min = enc_on ? max(ext_min1, enc_top + 1 - cap_top) : ext_min1;
 travel  = ext_max - ext_min;
 ext_now = lerp(ext_min, ext_max, animate ? (1 - abs(1 - 2 * $t)) : extend);
 

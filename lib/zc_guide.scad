@@ -20,7 +20,7 @@
 // ---------------------------------------------------------------------------
 
 guide_on  = column_guide;
-gd_h      = 16;                              // height above the housing
+gd_h      = guide_height;                    // height above the housing
 gd_lift   = 1;                               // the springs stop this far short of the housing's top
 gd_back   = w / 2 + r_e;                     // back of a chain
 gd_pad_t  = 2.5;
