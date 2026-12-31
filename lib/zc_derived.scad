@@ -195,6 +195,8 @@ module zc_report() {
         echo("WARNING: the top plate is too small for its mounting holes. Raise top_plate_d or lower top_hole_d.");
     if (worm_drive && gb_low < plate_z0 + 0.5)
         echo("WARNING: the worm gearbox hangs below the base. Use fewer worm_teeth or more sprocket_teeth.");
+    if (worm_drive && worm_a - nema_screw - mkey_d / 2 < gb_stub_d / 2)
+        echo("WARNING: the stub under the worm wheel stands in front of two of the access holes for the motor screws. Use more worm_teeth, or reach those two screws at an angle.");
     if (worm_drive && worm_gam > 9)
         echo("WARNING: the worm's lead angle is steep enough that the load may drive it backwards. Lower gear_module.");
     if (travel <= 0)

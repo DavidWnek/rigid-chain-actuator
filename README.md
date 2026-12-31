@@ -235,7 +235,8 @@ groove. The groove does no harm with steel pins.
 2. Build the gearbox on the cover. Push the worm onto the motor shaft and feed
    it through the large hole in the end of the case until its tip sits in the
    far wall. Fix the motor with four M3 x 8 screws from inside the case; the
-   holes in the far wall let a hex key reach them. Push the thumb knob's
+   holes in the far wall let a driver reach them (11 mm, for a bit driver
+   with a 9 mm shaft; `motor_key_hole` changes it). Push the thumb knob's
    hexagonal shaft through the small hole in the far wall into the end of the
    worm; a drop of glue in the socket keeps it there. Push the worm wheel's shaft
    through the cover from its outer face, lower the case over the wheel (the

@@ -88,6 +88,8 @@ drive = "worm"; // [worm, pinion]
 worm_teeth = 30; // [16:1:60]
 // A thumb knob on the far end of the worm, outside the gearbox, to wind the column by hand with the motor off
 worm_knob = true;
+// Holes in the far wall of the gearbox to reach the motor's four screws: wide enough for the shaft of your driver
+motor_key_hole = 11; // [4:0.5:11]
 // Teeth on each chain sprocket (6 is compact, 8 runs smoother)
 sprocket_teeth = 6; // [5:1:12]
 // Target module (tooth size) for the two gears that sync the sprockets

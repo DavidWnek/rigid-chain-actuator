@@ -49,6 +49,9 @@ worm_seat = gb_wall - (knob_on ? 2 : 1.5);  // depth of the pocket it stands in
 knob_af   = min(6, worm_root - 4);        // the knob's hexagonal shaft, across flats
 knob_d    = 26;
 knob_h    = 8;
+mkey_d     = min(motor_key_hole, 2 * (nema / 2 - nema_screw) - 0.3);   // access holes for the motor screws, kept off the floor
+// shoulder of the stub under the wheel: narrowed if it would stand in the way of the driver
+gb_stub_d = max(shaft_end + 4, min(shaft_d + 5, 2 * (worm_a - nema_screw - mkey_d / 2 - 0.5)));
 knob_gap  = 0.6;                          // between the knob and the wall
 worm_zs   = gb_wall - motor_boss + 1;     // neck, through the motor wall
 worm_x0   = motor_face_x - motor_boss - 0.3;    // global X of the worm's motor end, with a little end float
@@ -143,7 +146,7 @@ module gearbox() {
             linear_extrude(gb_h) difference() { gb_outline_2d(); gb_inside_2d(); }
             // stub that carries the outer end of the wheel
             translate([CA[0], 0, 0]) {
-                cylinder(d = shaft_d + 5, h = zf - 0.3);
+                cylinder(d = gb_stub_d, h = zf - 0.3);
                 cylinder(d = shaft_end, h = zf + 4.5);
             }
         }
@@ -153,11 +156,18 @@ module gearbox() {
             teardrop_2d(22.5, 90);
             for (a = [-1, 1], b = [-1, 1]) translate([a * nema_screw, b * nema_screw]) teardrop_2d(3.4, 90);
         }
-        // far wall: a blind pocket for the end of the worm, and holes to reach the motor screws with a hex key
+        // far wall: a blind pocket for the end of the worm, and holes to reach the motor screws with a driver
         translate([gb_xf - worm_seat, -worm_a, gb_zw]) rotate([0, 90, 0]) linear_extrude(worm_seat + 1) teardrop_2d(worm_j + 0.35, 90);
         if (knob_on) translate([gb_xf - gb_wall - 1, -worm_a, gb_zw]) rotate([0, 90, 0]) linear_extrude(gb_wall + 2) teardrop_2d(knob_af / cos(30) + 0.6, 90);
+        // (in this sketch -x is up, away from the bed).  A hole whose roof would come within
+        // 1.5 mm of the rim is cut through to the rim as a slot; the cover closes it.
         translate([gb_xf - gb_wall - 1, -worm_a, gb_zw]) rotate([0, 90, 0]) linear_extrude(gb_wall + 2)
-            for (a = [-1, 1], b = [-1, 1]) translate([a * nema_screw, b * nema_screw]) teardrop_2d(5, 90);
+            for (a = [-1, 1], b = [-1, 1]) translate([a * nema_screw, b * nema_screw]) {
+                up = gb_h - gb_zw + a * nema_screw;       // from the hole's centre to the rim
+                if (up - mkey_d / 2 * sqrt(2) + min(1, mkey_d / 2 * (sqrt(2) - 1)) < 1.5)
+                    hull() { circle(d = mkey_d); translate([-up - 1, -mkey_d / 2]) square([1, mkey_d]); }
+                else teardrop_2d(mkey_d, 90);
+            }
         // pilot holes for the screws that come through the cover
         for (p = gb_post) translate([p[0], p[1], gb_h - 11]) cylinder(d = 2.7, h = 12);
     }
