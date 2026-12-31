@@ -93,6 +93,27 @@ faces the bed. The thread is a buttress: the side that faces the bed leans at
 45 degrees, which prints without support, and the side that faces up is steep.
 The steep side is the one the load bears on, and it is the cleanly printed one.
 
+## The column guide
+
+`column_guide` adds a block that rests on top of the housing and steadies the
+column where it leaves it. It needs no screws: two tongues hang down into the
+open pockets between the side plates, one each side of the column, and each
+tongue is a pair of leaves with a raised land that is `guide_grip` wider than
+the gap, so the leaves spring in and hold. Push it down by hand until it sits
+on the plates.
+
+Above the housing a rub pad bears on the back of each chain. Each pad stands
+on the middle of a thin leaf spring and is drawn `guide_preload` nearer the
+column than the chain's back, so the two pads always squeeze the column
+between them and take up the play the housing leaves it. The pads are long
+enough to bridge the notch at every joint.
+
+It fits the housing as it is: no other part changes. With the defaults each
+pad should press with something like 2 to 3 N, by calculation only. If the
+column drags, lower `guide_preload`; if it still rattles, raise it, or raise
+`guide_spring_t`, which stiffens the spring much faster. A smear of grease on
+the pads helps. The guide sits inside the enclosure.
+
 ## The enclosure
 
 With `enclosure` ticked the model adds a plain box over the housing, the
@@ -136,6 +157,7 @@ side plates with dovetails and bolt together through half-height spacers.
 | `plate_pins` (instead of steel pins) | 1 plate | the 63 pins and 4 spare, lying down on their flats |
 | `plate_cap` | 1 | as exported |
 | `plate_top` | 1 | as exported: top face down, boss up |
+| `plate_guide` | 1 | as exported: top face down, tongues up (optional) |
 | `plate_sprocket` | 2 | as exported: toothed disc down, hub up |
 | `plate_gear` | 2 | gear down, shaft up |
 | `plate_worm` | 1 | as exported: standing on its plain end, bore up, with a brim |
@@ -237,13 +259,15 @@ groove. The groove does no harm with steel pins.
    through: the hub, the two posts and the foot of each magazine.
 8. Screw the housing and the magazines to a board through their feet. The unit
    is narrow front to back and will tip over if it is not fixed down.
-9. Build the enclosure round it. Screw the foot clips to the board and stand
+9. If you printed the column guide, lower it over the column and push its
+   tongues down between the side plates until it sits on top of the housing.
+10. Build the enclosure round it. Screw the foot clips to the board and stand
    the wall panels in them, with a joining strip between tiles. Slide corner
    strips down the four upright corners. Push corner strips onto the edges of
    the roof and lower it onto the walls, slot over the cap. A drop of glue in
    the strips makes it permanent; leave one long wall dry so you can get back
    in.
-10. Sit the top plate on the cap's tenon, above the roof, and push its pin
+11. Sit the top plate on the cap's tenon, above the roof, and push its pin
     through the boss.
 
 With the pinion drive, step 2 is: screw the motor to the outside of the cover
@@ -286,7 +310,7 @@ and push the pinion onto its shaft. Both gears then sit on round stubs.
 | Path | What |
 |---|---|
 | `zipchain.scad` | the model: parameters at the top, then the includes |
-| `lib/` | links, sprockets and gears, chain path, housing, worm gearbox, magazine, cap and top plate, enclosure, assembly |
+| `lib/` | links, sprockets and gears, chain path, housing, worm gearbox, magazine, cap and top plate, column guide, enclosure, assembly |
 | `zipchain.json` | Customizer presets |
 | `tools/check_fit.py` | collision sweep (Python standard library + `openscad`) |
 | `tools/check_print.py` | slices each plate and reports anything that would need support (Python with `numpy` + `openscad`) |

@@ -113,7 +113,7 @@ function makeKinematics(dims, path) {
     cax, mx, mz, coil, rails, globeD, capH, floorZ, magW, magH,
     worm, wormT, wormPhase, wormY, wormZ,
     enc, encSide, encEnd, encJoins, encCorners, encFeet, roofPlain, roofPlainN,
-    coilX, coilZ, coilR, /* 41 to 44, the enclosure's box, are not used here */ , , , , pinsNeeded, pinsPlate, knob] = dims;
+    coilX, coilZ, coilR, /* 41 to 44, the enclosure's box, are not used here */ , , , , pinsNeeded, pinsPlate, knob, guide] = dims;
 
   // pin path of chain A: straight up the column for s >= 0, a table below that
   const pathA = (s) => {
@@ -148,7 +148,7 @@ function makeKinematics(dims, path) {
 
   return {
     P, w, W, pinD, pinLen, links, extMin, extMax, Rp, N, coil: coil > 0, rails, globeD, capH, floorZ, magW, magH, cax, mx, mz,
-    worm: worm > 0, knob: knob > 0, wormY, wormZ, coilX, coilZ, coilR,
+    worm: worm > 0, knob: knob > 0, guide: guide > 0, wormY, wormZ, coilX, coilZ, coilR,
     enc: enc > 0, encSide, encEnd, encJoins, encCorners, encFeet, roofPlain, roofPlainN, roofSlots: [],
     pinsNeeded, pinsPlate,
     pose(e) {
@@ -178,12 +178,12 @@ const COLORS = {
   linkA: rgb('#e8b23a'), linkB: rgb('#3aa0c8'), pin: rgb('#c9ccd1'), cap: rgb('#8a63b8'),
   sprocket: rgb('#8a8f98'), gear: rgb('#5b8c5a'), pinion: rgb('#d9534f'), plate: rgb('#d8d4cc'),
   store: rgb('#b9b4aa'), motor: rgb('#3d4046'), globe: rgb('#ffffff'), board: rgb('#6b5a48'),
-  wheel: rgb('#c9a227'), gearbox: rgb('#9aa7b4'), enc: rgb('#39424f'),
+  wheel: rgb('#c9a227'), gearbox: rgb('#9aa7b4'), enc: rgb('#39424f'), guide: rgb('#3fa7a0'),
 };
 
 // ---- the page ----------------------------------------------------------------
 
-const PART_NAMES = ['link', 'cap', 'sprocket', 'gear', 'pinion', 'worm', 'knob', 'wheel', 'gearbox', 'drive', 'plain', 'cover', 'motor',
+const PART_NAMES = ['link', 'cap', 'sprocket', 'gear', 'pinion', 'worm', 'knob', 'wheel', 'gearbox', 'drive', 'plain', 'cover', 'motor', 'guide',
   'store_front', 'store_back', 'enc_near', 'enc_rest'];
 // which of them a design has
 const hasPart = (k, n) =>
@@ -192,6 +192,7 @@ const hasPart = (k, n) =>
   : n === 'pinion' ? !k.worm
   : n === 'worm' || n === 'wheel' || n === 'gearbox' ? k.worm
   : n === 'knob' ? k.knob
+  : n === 'guide' ? k.guide
   : n === 'enc_near' || n === 'enc_rest' ? k.enc
   : true;
 const VIEW_ONLY = new Set(['part', 'extend', 'animate', 'cutaway', 'show_globe', 'enc_tile']);
@@ -497,6 +498,7 @@ function drawScene() {
 
   add('drive', I, COLORS.plate);
   add('motor', I, COLORS.motor);
+  if (k.guide) add('guide', I, COLORS.guide);
   add('store_front', I, COLORS.store);
   add('cover', I, COLORS.plate, state.cutaway ? 0.22 : 1);
   if (!state.cutaway) {
@@ -558,6 +560,7 @@ function fileList(k) {
   else list.push(['pinion', 'motor pinion']);
   list.push(['side_drive', 'drive side plate'], ['side_plain', 'plain side plate'], ['cover', 'gear cover'],
     ['cap', 'cap'], ['top', 'top plate']);
+  if (k.guide) list.push(['guide', 'column guide (print top face down)']);
   if (k.coil) list.push(['magazine', 'magazine plate × 2'], ['magazine_mirror', 'magazine plate, mirrored × 2']);
   else if (k.rails > 0) list.push(['rail', `tail rail × ${2 * k.rails}`]);
   if (k.enc) {

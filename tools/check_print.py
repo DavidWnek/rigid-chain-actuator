@@ -290,6 +290,7 @@ def plate_list(info):
     parts += ["worm", "worm_wheel", "gearbox"] if info.get("worm") else ["pinion"]
     parts += ["knob"] if info.get("knob") else []
     parts += ["side_drive", "side_plain", "cover"]
+    parts += ["guide"] if info.get("guide") else []
     parts += ["magazine"] if info.get("coil") else ["rail"]
     if info.get("enc"):
         parts += ["enc_corners", "enc_feet"]

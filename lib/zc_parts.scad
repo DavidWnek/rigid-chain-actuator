@@ -68,6 +68,7 @@ module assembly(e) {
     color("#d8d4cc", cutaway ? 0.25 : 1) place_cover() plate_cover();
     if (worm_drive) color("#9aa7b4", cutaway ? 0.35 : 1) place_gearbox() gearbox();
     motor_placed();
+    if (guide_on) color("#3fa7a0") guide_placed();
     if (enc_on) {
         color("#2f3640") enc_rest();
         if (!cutaway) color("#2f3640") enc_near();
@@ -82,7 +83,7 @@ module zip_detail(e) {
 
 // ---- fit check -------------------------------------------------------------
 // Volume shared by parts that must never touch.  A clean design renders nothing.
-check_what = "all";     // all | ab | aa | sprocket | cap | housing | coil | worm | enclosure
+check_what = "all";     // all | ab | aa | sprocket | cap | housing | guide | coil | worm | enclosure
 module housing_solid() { place_drive_plate() plate_drive(); place_plain_plate() plate_plain(); place_cover() plate_cover(); }
 module gearbox_solid() { place_gearbox() gearbox(); motor_placed(false); }
 module check_fit(e) {
@@ -112,6 +113,12 @@ module check_fit(e) {
         intersection() { sprockets(e); place_drive_plate() plate_drive(); }
         intersection() { gears(e); union() { place_drive_plate() plate_drive(); place_cover() plate_cover(); place_plain_plate() plate_plain(); } }
         intersection() { gears(e); sprockets(e); }
+    }
+    // the column guide, pads pushed back as the chain holds them: against the column and the housing
+    if ((check_what == "all" || check_what == "guide") && guide_on) {
+        intersection() { guide_placed(); union() { chain_A(e); chain_B(e); cap_placed(e); top_placed(e); } }
+        intersection() { guide_placed(); union() { housing_solid(); sprockets(e); gears(e); if (coil) for (sx = [-1, 1]) for (f = [true, false]) mag_placed(f, sx); } }
+        if (enc_on) intersection() { guide_placed(); union() { enc_near(); enc_rest(); } }
     }
     // the stored chain: against its magazine, and turn against turn
     if ((check_what == "all" || check_what == "coil") && coil) {
@@ -207,6 +214,7 @@ module web_part(name) {
     else if (name == "plain") place_plain_plate() plate_plain();
     else if (name == "cover") place_cover() plate_cover();
     else if (name == "motor") motor_placed();
+    else if (name == "guide") { if (guide_on) guide_placed(); }
     else if (name == "store_front") {
         if (coil) for (sx = [-1, 1]) mag_placed(true, sx);
         else for (i = [0:1:rails_per_side - 1]) for (sx = [-1, 1])
@@ -235,7 +243,9 @@ module web_meta() {
                           // 45: printed pins: how many the design needs, and how many are on the plate
                           pins_needed, pins_count,
                           // 47: the thumb knob on the worm
-                          knob_on ? 1 : 0]));
+                          knob_on ? 1 : 0,
+                          // 48: the column guide
+                          guide_on ? 1 : 0]));
     echo(str("ZC|slots|", enc_on ? enc_roof_slots : []));
     echo(str("ZC|path|", [for (s = [0:-1:s_lo]) path_A(s)]));
 }
@@ -257,6 +267,7 @@ module zc_main() {
     else if (part == "plate_worm") worm();
     else if (part == "plate_worm_wheel") worm_wheel();
     else if (part == "plate_knob") knob();
+    else if (part == "plate_guide") guide();
     else if (part == "plate_gearbox") gearbox();
     else if (part == "plate_side_drive") plate_drive();
     else if (part == "plate_side_plain") plate_plain();

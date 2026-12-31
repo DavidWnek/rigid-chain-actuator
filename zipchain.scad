@@ -19,7 +19,7 @@
 
 /* [View] */
 // What to show or export
-part = "assembly"; // [assembly, zip_detail, link_pair, check_fit, plate_link_A, plate_link_B, plate_links_A, plate_links_B, plate_pin, plate_pins, plate_sprocket, plate_gear, plate_pinion, plate_worm, plate_worm_wheel, plate_knob, plate_gearbox, plate_side_drive, plate_side_plain, plate_cover, plate_cap, plate_top, plate_magazine, plate_magazine_mirror, plate_rail, plate_enc_side, plate_enc_end, plate_enc_roof, plate_enc_corners, plate_enc_joins, plate_enc_feet]
+part = "assembly"; // [assembly, zip_detail, link_pair, check_fit, plate_link_A, plate_link_B, plate_links_A, plate_links_B, plate_pin, plate_pins, plate_sprocket, plate_gear, plate_pinion, plate_worm, plate_worm_wheel, plate_knob, plate_guide, plate_gearbox, plate_side_drive, plate_side_plain, plate_cover, plate_cap, plate_top, plate_magazine, plate_magazine_mirror, plate_rail, plate_enc_side, plate_enc_end, plate_enc_roof, plate_enc_corners, plate_enc_joins, plate_enc_feet]
 // Column extension, 0 = fully down, 1 = fully up
 extend = 0.6; // [0:0.01:1]
 // Drive "extend" from the animation clock instead (View > Animate)
@@ -113,6 +113,16 @@ rail_len = 180; // [60:10:300]
 // Screw size that holds the plates together
 bolt_d = 4; // [3:0.5:6]
 
+/* [Column guide] */
+// Add a guide that rests on top of the housing, held by sprung tongues between the side plates, with a spring loaded rub pad on the back of each chain
+column_guide = true;
+// How far each rub pad is pushed back by the chain. More presses harder.
+guide_preload = 0.5; // [0:0.1:1.5]
+// Thickness of the leaf spring behind each rub pad. Thicker presses much harder.
+guide_spring_t = 0.8; // [0.6:0.1:2]
+// How much wider the guide's tongues are than the gap between the side plates, each side. More grips the housing harder.
+guide_grip = 0.4; // [0:0.05:1]
+
 /* [Printer] */
 // Usable bed width for the multi-link plates
 bed_x = 200; // [100:10:400]
@@ -148,6 +158,7 @@ include <lib/zc_housing.scad>
 include <lib/zc_gearbox.scad>
 include <lib/zc_magazine.scad>
 include <lib/zc_cap.scad>
+include <lib/zc_guide.scad>
 include <lib/zc_enclosure.scad>
 include <lib/zc_parts.scad>
 

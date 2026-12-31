@@ -26,6 +26,7 @@ GROUPS = [
     ("sprocket", "chains against both sprockets"),
     ("cap", "cap against the top links"),
     ("housing", "chains, sprockets and gears against the plates"),
+    ("guide", "column guide against the column and the housing"),
     ("coil", "stored chain against its magazine and itself"),
     ("worm", "worm, wheel and gearbox"),
     ("enclosure", "enclosure against everything inside it"),
@@ -88,6 +89,7 @@ def main():
     ext_min = scad_value(exe, extra, "ext_min")
     have = {"coil": scad_value(exe, extra, "coil") > 0,
             "worm": scad_value(exe, extra, "worm") > 0,
+            "guide": scad_value(exe, extra, "guide") > 0,
             "enclosure": scad_value(exe, extra, "enc") > 0}
     worst = 0.0
     with tempfile.TemporaryDirectory() as tmp:
