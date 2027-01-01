@@ -291,6 +291,7 @@ def plate_list(info):
     parts += ["knob"] if info.get("knob") else []
     parts += ["side_drive", "side_plain", "cover"]
     parts += ["guide"] if info.get("guide") else []
+    parts += ["sc_arm", "sc_rail", "sc_leg", "sc_block", "sc_foot", "sc_bridge", "sc_spacers"] if info.get("scissor") else []
     parts += ["magazine"] if info.get("coil") else ["rail"]
     if info.get("enc"):
         parts += ["enc_corners", "enc_feet"]

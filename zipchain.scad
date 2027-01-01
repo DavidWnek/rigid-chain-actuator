@@ -19,7 +19,7 @@
 
 /* [View] */
 // What to show or export
-part = "assembly"; // [assembly, zip_detail, link_pair, check_fit, plate_link_A, plate_link_B, plate_links_A, plate_links_B, plate_pin, plate_pins, plate_sprocket, plate_gear, plate_pinion, plate_worm, plate_worm_wheel, plate_knob, plate_guide, plate_gearbox, plate_side_drive, plate_side_plain, plate_cover, plate_cap, plate_top, plate_magazine, plate_magazine_mirror, plate_rail, plate_enc_side, plate_enc_end, plate_enc_roof, plate_enc_corners, plate_enc_joins, plate_enc_feet]
+part = "assembly"; // [assembly, zip_detail, link_pair, check_fit, plate_link_A, plate_link_B, plate_links_A, plate_links_B, plate_pin, plate_pins, plate_sprocket, plate_gear, plate_pinion, plate_worm, plate_worm_wheel, plate_knob, plate_guide, plate_gearbox, plate_side_drive, plate_side_plain, plate_cover, plate_cap, plate_top, plate_magazine, plate_magazine_mirror, plate_rail, plate_enc_side, plate_enc_end, plate_enc_roof, plate_enc_corners, plate_enc_joins, plate_enc_feet, plate_sc_arm, plate_sc_arms, plate_sc_rail, plate_sc_leg, plate_sc_block, plate_sc_foot, plate_sc_bridge, plate_sc_spacers]
 // Column extension, 0 = fully down, 1 = fully up
 extend = 0.6; // [0:0.01:1]
 // Drive "extend" from the animation clock instead (View > Animate)
@@ -127,6 +127,16 @@ guide_spring_t = 0.8; // [0.6:0.1:2]
 // How much wider the guide's tongues are than the gap between the side plates, each side. More grips the housing harder.
 guide_grip = 0.4; // [0:0.05:1]
 
+/* [Scissor stabiliser] */
+// Add four stacks of scissor links round the column, between a frame that stands over the machine and a frame on the top plate. They hold a platform level; the column still does the lifting.
+scissors = true;
+// Shorter side of the bed the frame is printed on. The frame and the arms are made as long as it allows: longer arms mean fewer stages and less play.
+scissor_bed = 256; // [180:1:400]
+// Arm length between its end pins. 0 makes it as long as the frame allows.
+scissor_arm = 0; // [0:1:350]
+// Steepest the arms may stand with the column fully up. Steeper needs fewer stages.
+scissor_max_angle = 52; // [35:1:65]
+
 /* [Printer] */
 // Usable bed width for the multi-link plates
 bed_x = 200; // [100:10:400]
@@ -164,6 +174,7 @@ include <lib/zc_magazine.scad>
 include <lib/zc_cap.scad>
 include <lib/zc_guide.scad>
 include <lib/zc_enclosure.scad>
+include <lib/zc_scissor.scad>
 include <lib/zc_parts.scad>
 
 zc_main();

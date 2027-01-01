@@ -115,6 +115,35 @@ column drags, lower `guide_preload`; if it still rattles, raise it, or raise
 `guide_spring_t`, which stiffens the spring much faster. A smear of grease on
 the pads helps. The guide sits inside the enclosure.
 
+## The scissor stabiliser
+
+The column lifts well but leans: every joint in it has a little play. The
+scissor stabiliser (`scissors`, on by default) keeps a platform level without
+changing anything in the machine.
+
+A square frame stands over the machine on four legs, screwed to the same
+board, clear of the enclosure. A second frame rides above the column's top
+plate on two bridges, bolted through the top plate's four holes. On each of
+the four sides a stack of scissor links joins the two frames. One end of each
+stack is pinned to its rail and the other slides in a slot, top and bottom, so
+a stack holds its top rail parallel to its bottom rail in its own plane. Two
+sides hold the platform one way and the other two the other way. The column
+still does all the lifting.
+
+- `scissor_bed` is the shorter side of the bed the frame is printed on. The
+  frame and arms are made as long as it allows, because longer arms need
+  fewer stages and every stage adds play. At 256 mm the default machine needs
+  four stages of 197 mm arms. The rails, bridges, legs and arms need that
+  bed; the corner blocks, feet and spacers fit any printer.
+- The platform goes on the top frame, which has a thread in the top of each
+  corner. It is higher than the top plate was: a folded stack is taller than
+  the gap above the machine, so the bridges lift the top frame instead of
+  giving up travel. The report gives its height.
+- Every pivot is an M3 screw with a lock nut, done up until the play is gone
+  and backed off until the arm just turns. The report lists the screws.
+- How level it holds depends on how well those holes print. Nothing here has
+  been load tested.
+
 ## The enclosure
 
 With `enclosure` ticked the model adds a plain box over the housing, the
@@ -159,6 +188,13 @@ side plates with dovetails and bolt together through half-height spacers.
 | `plate_cap` | 1 | as exported |
 | `plate_top` | 1 | as exported: top face down, boss up |
 | `plate_guide` | 1 | as exported: top face down, tongues up (optional) |
+| `plate_sc_arms` | 32 arms | scissor arms, a bed full at a time (optional, as are the next six) |
+| `plate_sc_rail` | 8 | as exported: lands up |
+| `plate_sc_leg` | 4 | as exported, lying down |
+| `plate_sc_block` | 4 | as exported |
+| `plate_sc_foot` | 4 | as exported, on its side |
+| `plate_sc_bridge` | 2 | flat |
+| `plate_sc_spacers` | 8 on one plate | as exported |
 | `plate_sprocket` | 2 | as exported: toothed disc down, hub up |
 | `plate_gear` | 2 | gear down, shaft up |
 | `plate_worm` | 1 | as exported: standing on its plain end, bore up, with a brim |
@@ -272,6 +308,22 @@ groove. The groove does no harm with steel pins.
 11. Sit the top plate on the cap's tenon, above the roof, and push its pin
     through the boss.
 
+12. For the scissor stabiliser, build the two frames first. Screw two rails to
+    each leg from the inside of the corner, with the lands facing out and the
+    slots all at the same end: the rails along the machine go in the upper
+    holes and the rails across it in the lower ones. Do the same with the
+    four corner blocks for the top frame. Stand the leg frame over the
+    machine and screw its feet to the board. Bolt the two bridges to the top
+    plate, lugs up, set the top frame on them with the lugs inside the rails
+    that cross the machine, and screw through the lugs.
+13. Build each side's stack on the bench: pairs of arms crossed on a screw
+    through their middle holes, pairs joined end to end. On every side the
+    arms that slope up from the pinned end are the inner layer. Screw the
+    inner arm's bottom end into the leg through the round hole in the bottom
+    rail, and bolt the outer arm's bottom end through the slot with a spacer
+    under it. At the top the outer arm takes the pinned end, with a spacer,
+    and the inner arm the slot.
+
 With the pinion drive, step 2 is: screw the motor to the outside of the cover
 and push the pinion onto its shaft. Both gears then sit on round stubs.
 
@@ -312,7 +364,7 @@ and push the pinion onto its shaft. Both gears then sit on round stubs.
 | Path | What |
 |---|---|
 | `zipchain.scad` | the model: parameters at the top, then the includes |
-| `lib/` | links, sprockets and gears, chain path, housing, worm gearbox, magazine, cap and top plate, column guide, enclosure, assembly |
+| `lib/` | links, sprockets and gears, chain path, housing, worm gearbox, magazine, cap and top plate, column guide, enclosure, scissor stabiliser, assembly |
 | `zipchain.json` | Customizer presets |
 | `tools/check_fit.py` | collision sweep (Python standard library + `openscad`) |
 | `tools/check_print.py` | slices each plate and reports anything that would need support (Python with `numpy` + `openscad`) |

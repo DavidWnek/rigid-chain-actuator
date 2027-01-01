@@ -52,7 +52,7 @@ module assembly(e) {
     color("#7d5ba6") cap_placed(e);
     color("#7d5ba6") top_placed(e);
     if (show_globe)
-        color("#ffffff", 0.35) translate([0, 0, e + cap_top + top_h + globe_d / 2]) sphere(d = globe_d, $fn = 64);
+        color("#ffffff", 0.35) translate([0, 0, e + cap_top + top_h + (sc_on ? sc_top_h : 0) + globe_d / 2]) sphere(d = globe_d, $fn = 64);
     color("#8a8f98") sprockets(e);
     color("#5b8c5a") gears(e);
     color("#d8d4cc") place_drive_plate() plate_drive();
@@ -73,6 +73,7 @@ module assembly(e) {
         color("#2f3640") enc_rest();
         if (!cutaway) color("#2f3640") enc_near();
     }
+    if (sc_on) scissors(e);
 }
 
 // moving parts only, close to the zip point
@@ -83,7 +84,7 @@ module zip_detail(e) {
 
 // ---- fit check -------------------------------------------------------------
 // Volume shared by parts that must never touch.  A clean design renders nothing.
-check_what = "all";     // all | ab | aa | sprocket | cap | housing | guide | coil | worm | enclosure
+check_what = "all";     // all | ab | aa | sprocket | cap | housing | guide | coil | worm | scissor | enclosure
 module housing_solid() { place_drive_plate() plate_drive(); place_plain_plate() plate_plain(); place_cover() plate_cover(); }
 module gearbox_solid() { place_gearbox() gearbox(); motor_placed(false); }
 module check_fit(e) {
@@ -142,6 +143,30 @@ module check_fit(e) {
         intersection() { wheel_placed(tau_A(e)); union() { gearbox_solid(); housing_solid(); gear_placed(1, tau_A(e)); gear_placed(-1, tau_B(e)); } }
         intersection() { gearbox_solid(); union() { housing_solid(); gear_placed(1, tau_A(e)); gear_placed(-1, tau_B(e)); for (sx = [-1, 1]) mag_placed(true, sx); } }
         intersection() { place_gearbox() gearbox(); motor_placed(false); }
+    }
+    // the scissor stabiliser: against the machine, against the column, and against itself
+    if ((check_what == "all" || check_what == "scissor") && sc_on) {
+        intersection() {
+            sc_base();
+            union() {
+                housing_solid(); gears(e); motor_placed(false); chain_A(e); chain_B(e); cap_placed(e); top_placed(e);
+                if (worm_drive) place_gearbox() gearbox();
+                if (guide_on) guide_placed();
+                if (coil) for (sx = [-1, 1]) { mag_placed(true, sx); mag_placed(false, sx); }
+                if (enc_on) { enc_near(); enc_rest(); }
+            }
+        }
+        intersection() {
+            sc_top(e);
+            union() { sc_base(); chain_A(e); chain_B(e); cap_placed(e); top_placed(e); if (enc_on) { enc_near(); enc_rest(); } }
+        }
+        intersection() { sc_stacks(e); union() { sc_base(); sc_top(e); top_placed(e); if (enc_on) { enc_near(); enc_rest(); } } }
+        // arms that share a layer, stage against stage
+        for (which = [1, 2], k = [0:1:sc_n - 2])
+            intersection() { sc_stack(e, which, k); sc_stack(e, which, k + 1); }
+        // one side's arms against the next side's
+        for (i = [0, 1], j = [2, 3])
+            intersection() { sc_side_at(i) translate([0, 0, sc_side_z(i)]) sc_stack(e); sc_side_at(j) translate([0, 0, sc_side_z(j)]) sc_stack(e); }
     }
     // the enclosure against everything it covers, and against the column
     if ((check_what == "all" || check_what == "enclosure") && enc_on) {
@@ -221,6 +246,10 @@ module web_part(name) {
             translate([sx * (plate_x + i * rail_len), 0, plate_z0]) scale([sx, 1, 1]) rail();
     }
     else if (name == "store_back") { if (coil) for (sx = [-1, 1]) mag_placed(false, sx); }
+    else if (name == "sc_base") { if (sc_on) sc_base(); }
+    else if (name == "sc_top") { if (sc_on) sc_top(0); }
+    // one arm, lying along X in the plane of a side, its inner face on y = 0
+    else if (name == "sc_arm") { if (sc_on) sc_arm_at(0, 0, 0, 0); }
     else if (name == "enc_near") { if (enc_on) enc_near(); }
     else if (name == "enc_rest") { if (enc_on) enc_rest(); }
 }
@@ -245,7 +274,11 @@ module web_meta() {
                           // 47: the thumb knob on the worm
                           knob_on ? 1 : 0,
                           // 48: the column guide
-                          guide_on ? 1 : 0]));
+                          guide_on ? 1 : 0,
+                          // 49: the scissor stabiliser: on, stages, arm length, stage height with the column down,
+                          // fixed pin along a rail, the two layers, the pin lines of the X and Y rails, the frame's
+                          // centre along Y, the platform above the top plate, arms, half width of the frame
+                          sc_on ? 1 : 0, sc_n, sc_L, sc_h0, sc_sf, sc_o1, sc_o2, sc_zx, sc_zy, sc_y0, sc_top_h, sc_arms, sc_o2 + sc_t]));
     echo(str("ZC|slots|", enc_on ? enc_roof_slots : []));
     echo(str("ZC|path|", [for (s = [0:-1:s_lo]) path_A(s)]));
 }
@@ -283,6 +316,14 @@ module zc_main() {
     else if (part == "plate_enc_corners") enc_strip_plate(enc_corner_lens, true);
     else if (part == "plate_enc_joins") enc_strip_plate(enc_join_lens, false);
     else if (part == "plate_enc_feet") enc_feet_plate();
+    else if (part == "plate_sc_arm") sc_arm();
+    else if (part == "plate_sc_arms") sc_arms_plate();
+    else if (part == "plate_sc_rail") sc_rail();
+    else if (part == "plate_sc_leg") sc_leg();
+    else if (part == "plate_sc_block") sc_block();
+    else if (part == "plate_sc_foot") sc_foot();
+    else if (part == "plate_sc_bridge") sc_bridge();
+    else if (part == "plate_sc_spacers") sc_spacers_plate();
     else if (part == "web") web_part(web_name);
     else if (part == "web_meta") web_meta();
     else if (part == "check_fit") check_fit(ext);

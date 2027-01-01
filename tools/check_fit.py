@@ -29,6 +29,7 @@ GROUPS = [
     ("guide", "column guide against the column and the housing"),
     ("coil", "stored chain against its magazine and itself"),
     ("worm", "worm, wheel and gearbox"),
+    ("scissor", "scissor stabiliser against the machine and itself"),
     ("enclosure", "enclosure against everything inside it"),
 ]
 
@@ -90,7 +91,9 @@ def main():
     have = {"coil": scad_value(exe, extra, "coil") > 0,
             "worm": scad_value(exe, extra, "worm") > 0,
             "guide": scad_value(exe, extra, "guide") > 0,
+            "scissor": scad_value(exe, extra, "scissor") > 0,
             "enclosure": scad_value(exe, extra, "enc") > 0}
+    ext_max = scad_value(exe, extra, "ext_max")
     worst = 0.0
     with tempfile.TemporaryDirectory() as tmp:
         for key, label in GROUPS:
@@ -100,12 +103,14 @@ def main():
             # The coil and the enclosure are checked with every link, from the
             # column's lowest position, where the coil is fullest.  The rest
             # happens near the sprockets and needs only a short chain.
-            full = key in ("coil", "worm", "enclosure")
+            full = key in ("coil", "worm", "scissor", "enclosure")
             short = [] if full else ["-D", "links_per_chain=8"]
             start = ext_min if full else base
             steps = 3 if key == "enclosure" else STEPS
-            for k in range(steps):
-                ext = start + pitch * k / steps
+            # the scissors move over the whole travel, so they are checked from end to end
+            exts = ([ext_min + (ext_max - ext_min) * k / 4 for k in range(5)] if key == "scissor"
+                    else [start + pitch * k / steps for k in range(steps)])
+            for ext in exts:
                 out = os.path.join(tmp, "c.stl")
                 if os.path.exists(out):
                     os.remove(out)

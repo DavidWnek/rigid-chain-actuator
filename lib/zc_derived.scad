@@ -136,7 +136,7 @@ function r2(v) = round(v * 100) / 100;
 function g_of(mm3) = round(mm3 * 1.24 / 1000 / 10) * 10;      // grams of PLA, to the nearest 10
 module zc_report() {
     m3 = worm_drive ? 8 : 4;
-    echo(str("pitch=", P, " check_base=", check_base, " ext_min=", ext_min, " coil=", coil ? 1 : 0, " worm=", worm_drive ? 1 : 0, " knob=", knob_on ? 1 : 0, " guide=", guide_on ? 1 : 0, " enc=", enc_on ? 1 : 0,
+    echo(str("pitch=", P, " check_base=", check_base, " ext_min=", ext_min, " coil=", coil ? 1 : 0, " worm=", worm_drive ? 1 : 0, " knob=", knob_on ? 1 : 0, " guide=", guide_on ? 1 : 0, " scissor=", sc_on ? 1 : 0, " ext_max=", ext_max, " enc=", enc_on ? 1 : 0,
              " roof_tiles=", enc_on ? enc_roof_n : 0, " joins=", enc_on ? len(enc_join_lens) : 0, " "));
     echo(str("=== ZIP CHAIN ACTUATOR ==="));
     echo(str("travel: ", round(travel), " mm   (column top from ", round(ext_min), " to ", round(ext_max), " mm above the sprocket line)"));
@@ -162,6 +162,13 @@ module zc_report() {
         echo(str("gears: 2 x ", gear_T, "T + pinion ", pinion_teeth, "T, module ", r2(gear_m), ", reduction ", r2(reduction), ":1"));
     echo(str("drive: one motor turn lifts ", r1(travel_per_motor_rev), " mm; full travel is ", r1(travel / travel_per_motor_rev), " turns"));
     echo(str("hook: needs ", r1(hook_swing), " deg of link swing; links enter at ", r1(tilt_at_entry), " deg"));
+    if (sc_on) {
+        echo(str("scissors: ", sc_n, " stages a side of ", r1(sc_L), " mm arms, standing ", r1(sc_amin), " to ", r1(sc_amax), " deg; frame ", r1(2 * sc_o0), " mm square on ", round(sc_leg_l), " mm legs",
+                 sc_y0 > 0 ? str(", centred ", r1(sc_y0), " mm off the column towards the motor") : ""));
+        echo(str("scissor parts: ", sc_arms, " x arm, 8 x rail (", r1(2 * sc_xc), " mm), 4 x leg, 4 x block, 4 x foot, 2 x bridge (", r1(2 * sc_o0), " mm), 8 x spacer"));
+        echo(str("scissor screws, all M3: ", 4 * (3 * sc_n - 2), " x 16 with lock nuts (arm to arm); 4 x 25 and 4 x 30 with washers and lock nuts (sliding ends); 4 x 30 and 4 x 35 (fixed ends); 32 x 25 (rails to posts); 4 x 10 (bridges to rails); 8 x 10 (feet); and 4 x M4 x 25 with nuts (bridges to the top plate)"));
+        echo(str("platform: the top frame is ", r1(sc_top_h), " mm above the top plate, from ", round(sc_zp0 + sc_top_h - plate_z0), " to ", round(sc_zp0 + sc_top_h - plate_z0 + travel), " mm above the board; a thread in the top of each corner, on a ", r1(2 * (sc_xc - sc_post / 2)), " mm square"));
+    }
     if (enc_on) {
         echo(str("enclosure: ", ceil(2 * enc_XO + 2 * enc_cw), " x ", ceil(enc_YF - enc_YB + 2 * enc_cw), " x ", ceil(enc_top + enc_cw - enc_z0), " mm outside, panels ", enc_t, " mm thick, about ", g_of(enc_volume), " g of plastic"));
         echo(str("enclosure panels: 2 x front/back ", r1(enc_LX), " x ", r1(enc_LZ), " mm; 2 x end ", r1(enc_LY), " x ", r1(enc_LZ), " mm; roof ", r1(enc_LX), " x ", r1(enc_LY),
@@ -201,6 +208,14 @@ module zc_report() {
         echo("WARNING: the stub under the worm wheel stands in front of two of the access holes for the motor screws. Use more worm_teeth, or reach those two screws at an angle.");
     if (worm_drive && worm_gam > 9)
         echo("WARNING: the worm's lead angle is steep enough that the load may drive it backwards. Lower gear_module.");
+    if (sc_on && (sc_leg_l + sc_post) / sqrt(2) > scissor_bed)
+        echo(str("WARNING: the scissor frame's legs (", round(sc_leg_l), " mm) do not fit a ", scissor_bed, " mm bed even corner to corner. Print them on a larger printer."));
+    if (sc_on && sc_amax > 62)
+        echo("WARNING: the scissor arms stand steeper than 62 degrees with the column up. Lower scissor_max_angle or use longer arms.");
+    if (sc_on && sc_s1 + 4 > sc_xc - sc_post)
+        echo("WARNING: the scissor arms are too long for their rails. Lower scissor_arm or set it to 0.");
+    if (sc_on && sc_y0 - (sc_xc - sc_post) > sc_ynear - 2)
+        echo("WARNING: the scissor frame is too small to stand over the machine. Raise scissor_bed.");
     if (travel <= 0)
         echo("WARNING: not enough links for any travel.");
 }

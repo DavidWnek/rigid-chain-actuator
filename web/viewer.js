@@ -26,6 +26,10 @@ export const M = {
     const c = Math.cos(deg * DEG), s = Math.sin(deg * DEG);
     return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]);
   },
+  RZ(deg) {
+    const c = Math.cos(deg * DEG), s = Math.sin(deg * DEG);
+    return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  },
   perspective(fovy, aspect, near, far) {
     const f = 1 / Math.tan((fovy * DEG) / 2), nf = 1 / (near - far);
     return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);

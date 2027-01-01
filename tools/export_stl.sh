@@ -21,6 +21,7 @@ parts="$parts side_drive side_plain cover cap top"
 [ "$(value guide)" = 1 ] && parts="$parts guide"
 # the stored chain needs either magazine plates or rails, depending on "storage"
 if [ "$(value coil)" = 1 ]; then parts="$parts magazine magazine_mirror"; else parts="$parts rail"; fi
+[ "$(value scissor)" = 1 ] && parts="$parts sc_arm sc_arms sc_rail sc_leg sc_block sc_foot sc_bridge sc_spacers"
 if [ "$(value enc)" = 1 ]; then
     parts="$parts enc_side enc_end enc_corners enc_feet"
     [ "$(value joins)" -gt 0 ] && parts="$parts enc_joins"

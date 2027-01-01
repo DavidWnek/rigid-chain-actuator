@@ -113,7 +113,8 @@ function makeKinematics(dims, path) {
     cax, mx, mz, coil, rails, globeD, capH, floorZ, magW, magH,
     worm, wormT, wormPhase, wormY, wormZ,
     enc, encSide, encEnd, encJoins, encCorners, encFeet, roofPlain, roofPlainN,
-    coilX, coilZ, coilR, /* 41 to 44, the enclosure's box, are not used here */ , , , , pinsNeeded, pinsPlate, knob, guide] = dims;
+    coilX, coilZ, coilR, /* 41 to 44, the enclosure's box, are not used here */ , , , , pinsNeeded, pinsPlate, knob, guide,
+    scOn, scN, scL, scH0, scSf, scO1, scO2, scZx, scZy, scY0, scTopH, scArms, scHalf] = dims;
 
   // pin path of chain A: straight up the column for s >= 0, a table below that
   const pathA = (s) => {
@@ -151,6 +152,12 @@ function makeKinematics(dims, path) {
     worm: worm > 0, knob: knob > 0, guide: guide > 0, wormY, wormZ, coilX, coilZ, coilR,
     enc: enc > 0, encSide, encEnd, encJoins, encCorners, encFeet, roofPlain, roofPlainN, roofSlots: [],
     pinsNeeded, pinsPlate,
+    // the scissor stabiliser (mirrors lib/zc_scissor.scad)
+    sc: scOn > 0, scN, scL, scSf, scO1, scO2, scZx, scZy, scY0, scTopH, scArms, scHalf,
+    scissor(e) {
+      const h = scH0 + (e - extMin) / scN;
+      return { h, ang: (Math.asin(Math.min(1, h / scL)) * 180) / Math.PI };
+    },
     pose(e) {
       const ssA = chainS(e), ssB = chainS(e + P / 2);
       const pinsA = ssA.map(pathA), pinsB = ssB.map(pathA);
@@ -179,11 +186,12 @@ const COLORS = {
   sprocket: rgb('#8a8f98'), gear: rgb('#5b8c5a'), pinion: rgb('#d9534f'), plate: rgb('#d8d4cc'),
   store: rgb('#b9b4aa'), motor: rgb('#3d4046'), globe: rgb('#ffffff'), board: rgb('#6b5a48'),
   wheel: rgb('#c9a227'), gearbox: rgb('#9aa7b4'), enc: rgb('#39424f'), guide: rgb('#3fa7a0'),
+  scFrame: rgb('#566573'), scArm: rgb('#e08e45'),
 };
 
 // ---- the page ----------------------------------------------------------------
 
-const PART_NAMES = ['link', 'cap', 'sprocket', 'gear', 'pinion', 'worm', 'knob', 'wheel', 'gearbox', 'drive', 'plain', 'cover', 'motor', 'guide',
+const PART_NAMES = ['link', 'cap', 'sprocket', 'gear', 'pinion', 'worm', 'knob', 'wheel', 'gearbox', 'drive', 'plain', 'cover', 'motor', 'guide', 'sc_base', 'sc_top', 'sc_arm',
   'store_front', 'store_back', 'enc_near', 'enc_rest'];
 // which of them a design has
 const hasPart = (k, n) =>
@@ -193,6 +201,7 @@ const hasPart = (k, n) =>
   : n === 'worm' || n === 'wheel' || n === 'gearbox' ? k.worm
   : n === 'knob' ? k.knob
   : n === 'guide' ? k.guide
+  : n === 'sc_base' || n === 'sc_top' || n === 'sc_arm' ? k.sc
   : n === 'enc_near' || n === 'enc_rest' ? k.enc
   : true;
 const VIEW_ONLY = new Set(['part', 'extend', 'animate', 'cutaway', 'show_globe', 'enc_tile']);
@@ -444,12 +453,12 @@ function sceneBox() {
   const k = state.kin;
   if (!k) return [[-300, -60, -80], [300, 60, 600]];
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  for (const name of ['drive', 'cover', 'motor', 'store_front', 'gearbox', 'enc_rest']) {
+  for (const name of ['drive', 'cover', 'motor', 'store_front', 'gearbox', 'enc_rest', 'sc_base']) {
     const b = state.boxes[name];
     if (!b) continue;
     for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b[0][i]); hi[i] = Math.max(hi[i], b[1][i]); }
   }
-  const top = k.extMax + k.capH + (state.globe ? k.globeD : 0);
+  const top = k.extMax + k.capH + (k.sc ? k.scTopH : 0) + (state.globe ? k.globeD : 0);
   hi[2] = Math.max(hi[2], top);
   if (state.globe) { lo[0] = Math.min(lo[0], -k.globeD / 2); hi[0] = Math.max(hi[0], k.globeD / 2); }
   return [lo, hi];
@@ -499,6 +508,21 @@ function drawScene() {
   add('drive', I, COLORS.plate);
   add('motor', I, COLORS.motor);
   if (k.guide) add('guide', I, COLORS.guide);
+  if (k.sc) {
+    add('sc_base', I, COLORS.scFrame);
+    add('sc_top', M.T(0, 0, e), COLORS.cap);
+    // four sides: +Y, -Y, -X, +X.  Each arm is drawn about its own middle pin.
+    const { h, ang } = k.scissor(e);
+    const cx = k.scSf + (k.scL / 2) * Math.cos((ang * Math.PI) / 180);
+    const sides = [M.ident(), M.S(1, -1, 1), M.RZ(90), M.mul(M.S(-1, 1, 1), M.RZ(90))];
+    sides.forEach((side, i) => {
+      const at = M.mul(M.T(0, k.scY0, i < 2 ? k.scZx : k.scZy), side);
+      for (let j = 0; j < k.scN; j++) {
+        add('sc_arm', M.chain(at, M.T(cx, k.scO1, (j + 0.5) * h), M.RY(-ang)), COLORS.scArm);
+        add('sc_arm', M.chain(at, M.T(cx, k.scO2, (j + 0.5) * h), M.RY(ang)), COLORS.scArm);
+      }
+    });
+  }
   add('store_front', I, COLORS.store);
   add('cover', I, COLORS.plate, state.cutaway ? 0.22 : 1);
   if (!state.cutaway) {
@@ -517,7 +541,7 @@ function drawScene() {
 
   if (state.globe) {
     const r = k.globeD / 2;
-    add('sphere', M.mul(M.T(0, 0, e + k.capH + r), M.S(r, r, r)), COLORS.globe, 0.82);
+    add('sphere', M.mul(M.T(0, 0, e + k.capH + (k.sc ? k.scTopH : 0) + r), M.S(r, r, r)), COLORS.globe, 0.82);
   }
   viewer.setItems(items);
 
@@ -557,10 +581,13 @@ function fileList(k) {
   ];
   if (k.worm) list.push(['worm', 'worm (print standing up)'], ['worm_wheel', 'worm wheel'], ['gearbox', 'gearbox case']);
   if (k.knob) list.push(['knob', 'thumb knob for the worm']);
-  else list.push(['pinion', 'motor pinion']);
+  if (!k.worm) list.push(['pinion', 'motor pinion']);
   list.push(['side_drive', 'drive side plate'], ['side_plain', 'plain side plate'], ['cover', 'gear cover'],
     ['cap', 'cap'], ['top', 'top plate']);
   if (k.guide) list.push(['guide', 'column guide (print top face down)']);
+  if (k.sc) list.push(['sc_arms', `scissor arms, a bed full (${k.scArms} needed)`], ['sc_arm', 'one scissor arm'],
+    ['sc_rail', 'scissor frame rail × 8'], ['sc_leg', 'scissor frame leg × 4'], ['sc_block', 'scissor top frame corner × 4'],
+    ['sc_foot', 'scissor leg foot × 4'], ['sc_bridge', 'scissor bridge × 2'], ['sc_spacers', 'scissor spacers × 8']);
   if (k.coil) list.push(['magazine', 'magazine plate × 2'], ['magazine_mirror', 'magazine plate, mirrored × 2']);
   else if (k.rails > 0) list.push(['rail', `tail rail × ${2 * k.rails}`]);
   if (k.enc) {
